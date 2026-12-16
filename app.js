@@ -4,52 +4,52 @@
 (function () {
   "use strict";
 
+  /* public defaults only: nothing of his own words lives here, so the page
+     source stays empty until content.json + private.json are unlocked */
   var DEFAULTS = {
     meta: {
-      recipient: "دودو",
+      recipient: "",
       newYear: "2027-01-01T00:00:00+02:00",
       siteTitle: "Happy New Year"
     },
     gate: {
-      title: "قبل ما تدخلي",
-      sub: "اكتبي الباسورد",
-      button: "افتحي",
+      script1: "Type the password",
+      script2: "to open your gift",
+      open: "Open",
       password: "",
-      wrong: "مش ده 🤍 جرّبي تاني"
+      passwordHash: "",
+      wrong: ""
     },
     questions: {
-      list: [
-        { text: "مبسوطة على الوقت اللي عدّى واحنا مع بعض؟" },
-        { text: "لو العمر اتعاد تاني، هتقبلي إني أكون الشخص اللي في حياتك؟" }
-      ],
+      list: [],
       yes: "آه",
       no: "لا",
-      retry: "مش هينفع كده 😅 جرّبي تاني",
-      refused: "طب مفيش هدية"
+      retry: "",
+      refused: ""
     },
     allowRetry: false,
     tree: {
-      line1: "سنة جديدة",
-      line2: "ونورك معايا",
-      hint: "دوسي على الشجرة تنوّر",
+      line1: "",
+      line2: "",
+      hint: "",
       continue: "كمّلي"
     },
     memories: [],
-    memoryNote: "صورتك هنا",
+    memoryNote: "",
     countdown: {
-      label: "باقي على السنة الجديدة",
-      note: "الساعة ١٢ بالليل الرسالة هتفتح لوحدها",
+      label: "",
+      note: "",
       units: { days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية" }
     },
     reveal: {
       script: "Happy New Year",
-      title: "[العنوان — اكتبه انت]",
-      body: "[هنا تكتب رسالة راس السنة بكلامك انت]",
+      title: "",
+      body: "",
       after: ""
     },
     photos: [],
-    photoNote: "صورتك هنا",
-    song: { title: "", artist: "", youtubeId: "", src: "" }
+    photoNote: "",
+    song: { title: "", artist: "", youtubeId: "", youtubeUrl: "", src: "" }
   };
 
   var el = {
@@ -146,7 +146,7 @@
 
   /* ---------------- build ---------------- */
 
-  function applyContent() {
+  function applyContent(withPrivate) {
     document.title = cfg.meta.siteTitle || "Happy New Year";
 
     el.treeLine1.textContent = cfg.tree.line1 || "";
@@ -190,7 +190,8 @@
     renderPhotos();
     renderWho();
     renderClosing();
-    setupMusic();
+    renderSongLink();
+    if (withPrivate) setupMusic();
   }
 
   function renderClosing() {
@@ -378,6 +379,8 @@
 
   /* ---------------- music ---------------- */
 
+  var musicAvailable = false;
+
   function setupMusic() {
     var song = cfg.song || {};
     var hasAudio = !!(song.src && String(song.src).trim());
@@ -391,29 +394,40 @@
       el.musicText.textContent = "الأغنية";
     }
 
-    if (hasAudio) {
-      audio = new Audio();
-      audio.src = song.src;
-      audio.loop = true;
-      audio.preload = "auto";
-      el.music.hidden = false;
-      el.music.addEventListener("click", toggleMusic);
-      return;
-    }
-
+    /* never hosted here: the song is the official upload, played from YouTube */
     if (hasYt) {
-      el.music.hidden = false;
+      musicAvailable = true;
+      el.music.hidden = true;
       el.music.addEventListener("click", toggleMusic);
       loadYouTube(song.youtubeId);
       return;
     }
 
-    // no song yet: in his own preview we still show where the button goes
-    if (preview) {
-      el.music.hidden = false;
-      el.music.classList.add("wants");
-      el.musicText.textContent = "الأغنية (ضيفها)";
+    if (hasAudio) {
+      musicAvailable = true;
+      audio = new Audio();
+      audio.src = song.src;
+      audio.loop = true;
+      audio.preload = "none";
+      el.music.hidden = true;
+      el.music.addEventListener("click", toggleMusic);
     }
+  }
+
+  /* a plain link, in case the embed is blocked */
+  function renderSongLink() {
+    var box = document.getElementById("yt-link");
+    if (!box) return;
+    var url = String((cfg.song && cfg.song.youtubeUrl) || "").trim();
+    box.innerHTML = "";
+    if (!url) { box.hidden = true; return; }
+    var a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = "لو الأغنية مش شغالة، افتحيها من هنا";
+    box.appendChild(a);
+    box.hidden = false;
   }
 
   function loadYouTube(id) {
@@ -423,9 +437,16 @@
       window.onYouTubeIframeAPIReady = function () {
         ytPlayer = new window.YT.Player(el.yt, {
           videoId: id,
-          playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: id, playsinline: 1, rel: 0 },
+          host: "https://www.youtube-nocookie.com",
+          playerVars: {
+            autoplay: 0, controls: 0, disablekb: 1, loop: 1, playlist: id,
+            playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3
+          },
           events: {
-            onReady: function () { ytReady = true; },
+            onReady: function () {
+              ytReady = true;
+              if (musicWanted) { musicWanted = false; ytPlayer.playVideo(); setPlaying(true); }
+            },
             onStateChange: function (e) { setPlaying(e.data === 1); }
           }
         });
@@ -519,6 +540,75 @@
     return String((cfg.gate && cfg.gate.password) || "").trim();
   }
 
+  /* ---- the code is checked against a hash, so it is not printed in the page ---- */
+
+  function sha256Hex(text) {
+    function rrot(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var msg = unescape(encodeURIComponent(String(text)));
+    var bytes = [];
+    var i;
+    for (i = 0; i < msg.length; i++) bytes.push(msg.charCodeAt(i) & 255);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    bytes.push(0, 0, 0, 0);
+    bytes.push((bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+
+    var w = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      for (i = 0; i < 16; i++) {
+        w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+      }
+      for (i = 16; i < 64; i++) {
+        var s0 = rrot(w[i - 15], 7) ^ rrot(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rrot(w[i - 2], 17) ^ rrot(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        var S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) {
+      return ("00000000" + (x >>> 0).toString(16)).slice(-8);
+    }).join("");
+  }
+
+  function gateHash() {
+    return String((cfg.gate && cfg.gate.passwordHash) || "").trim().toLowerCase();
+  }
+
+  function gateMatches(code) {
+    var h = gateHash();
+    if (h) return sha256Hex(code) === h;
+    var plain = gatePassword();
+    return !!plain && code === plain;
+  }
+
+  function gateLocked() {
+    return !!(gateHash() || gatePassword());
+  }
+
   var gateCode = "";
 
   function showGate() {
@@ -531,7 +621,7 @@
 
   function paintDots() {
     var want = gatePassword();
-    var slots = Math.max(want.length || 4, gateCode.length);
+    var slots = Math.max(want.length || 4, gateCode.length || 4);
     var html = "";
     for (var i = 0; i < slots; i++) {
       html += '<span class="dot' + (i < gateCode.length ? " on" : "") + '"></span>';
@@ -553,12 +643,14 @@
   }
 
   function checkGate() {
-    var want = gatePassword();
-    if (!want) return;
-    if (gateCode === want) {
+    if (!gateLocked()) return;
+    if (gateMatches(gateCode)) {
       primeAudio();
       el.gate.classList.add("opened");
-      setTimeout(startQuestions, 520);
+      /* her words, the questions and the memories are only fetched now */
+      loadPrivate().then(function () {
+        setTimeout(startQuestions, 320);
+      });
       return;
     }
     el.gateWrong.textContent = cfg.gate.wrong || "";
@@ -792,19 +884,16 @@
     setTimeout(function () { el.toCountdown.hidden = false; }, 1100);
   }
 
-  function start() {
-    if (started) return;
+  /* before midnight the page is nothing but this clock */
+  function startCountdown() {
     started = true;
-
-    if (preview === "1" || preview === "reveal") {
-      openLetter();
-      return;
-    }
-
-    document.body.classList.remove("is-tree");
+    document.body.classList.remove("is-tree", "is-reveal", "is-scene");
     document.body.classList.add("is-countdown");
+    el.tree.hidden = true;
+    el.scene.hidden = true;
     show(el.countdown);
     tick();
+    if (timer) clearInterval(timer);
     timer = setInterval(tick, 1000);
   }
 
@@ -817,7 +906,10 @@
         paint(0);
         return;
       }
-      openLetter();
+      if (timer) clearInterval(timer);
+      timer = null;
+      paint(0);
+      afterMidnight();
       return;
     }
 
@@ -903,28 +995,25 @@
   function showLetter() {
     if (!el.reveal.hidden) return;
     el.reveal.hidden = false;
-    setTimeout(playMusic, 420);
+    /* the song never starts by itself: she presses play */
+    if (musicAvailable) {
+      el.music.hidden = false;
+      el.music.classList.add("wants");
+      el.musicText.textContent = "شغّلي الأغنية";
+    }
   }
 
   /* ---------------- boot ---------------- */
 
   function boot() {
-    applyContent();
+    applyContent(false);
     endAt = new Date(cfg.meta.newYear).getTime();
     if (isNaN(endAt)) endAt = new Date("2027-01-01T00:00:00+02:00").getTime();
-
-    // she opens the link after midnight: the scene plays straight away
-    if (Date.now() >= endAt && preview !== "countdown" && preview !== "tree" && preview !== "lit") {
-      el.tree.hidden = true;
-      el.countdown.hidden = true;
-      openLetter();
-      return;
-    }
 
     el.tree.addEventListener("click", lightTree);
     el.toCountdown.addEventListener("click", function (e) {
       e.stopPropagation();
-      start();
+      openLetter();
     });
     if (el.memView) el.memView.addEventListener("click", closeMemory);
     buildKeypad();
@@ -941,14 +1030,43 @@
       if (el.tree.hidden === false && !lit) lightTree();
     });
 
-    if (preview === "gate") { showGate(); return; }
-    if (preview === "ask") { startQuestions(); return; }
-    if (preview === "countdown") { start(); return; }
-    if (preview === "lit") { showTree(); lightTree(); return; }
-    if (preview === "tree") { showTree(); return; }
+    /* the preview is his own walk-through: the clock never blocks it */
+    if (preview) {
+      loadPrivate().then(function () {
+        if (preview === "gate") { showGate(); return; }
+        if (preview === "ask") { startQuestions(); return; }
+        if (preview === "tree") { showTree(); return; }
+        if (preview === "lit") { showTree(); lightTree(); return; }
+        if (preview === "countdown") { startCountdown(); return; }
+        openLetter();
+      });
+      return;
+    }
 
-    if (gatePassword()) showGate();
-    else startQuestions();
+    if (Date.now() >= endAt) { afterMidnight(); return; }
+    startCountdown();
+  }
+
+  /* midnight: the clock is done, the gift box comes next */
+  function afterMidnight() {
+    /* the gift box comes first; her words are only fetched once the code lands */
+    if (gateLocked()) { showGate(); return; }
+    loadPrivate().then(function () { startQuestions(); });
+  }
+
+  var privatePromise = null;
+
+  function loadPrivate() {
+    if (privatePromise) return privatePromise;
+    privatePromise = fetch("private.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data) cfg = deepMerge(cfg, data);
+        applyContent(true);
+        return cfg;
+      })
+      .catch(function () { return cfg; });
+    return privatePromise;
   }
 
   var params = new URLSearchParams(window.location.search);
@@ -1011,9 +1129,35 @@
           vy: 0.18 + Math.random() * 0.45,
           ph: Math.random() * Math.PI * 2,
           amp: 0.15 + Math.random() * 0.5,
-          a: 0.25 + Math.random() * 0.45
+          a: 0.25 + Math.random() * 0.45,
+          gold: Math.random() < 0.5
         });
       }
+    }
+
+    var sprites = {};
+
+    function makeStar(col, glow) {
+      var size = 40;
+      var c = document.createElement("canvas");
+      c.width = c.height = size;
+      var g = c.getContext("2d");
+      var rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      rg.addColorStop(0, glow);
+      rg.addColorStop(0.35, glow.replace(/[\d.]+\)$/, "0.35)"));
+      rg.addColorStop(1, glow.replace(/[\d.]+\)$/, "0)"));
+      g.fillStyle = rg;
+      g.fillRect(0, 0, size, size);
+      g.fillStyle = col;
+      g.beginPath();
+      var r = size * 0.34;
+      g.moveTo(size / 2, size / 2 - r);
+      g.quadraticCurveTo(size / 2 + r * 0.16, size / 2 - r * 0.16, size / 2 + r, size / 2);
+      g.quadraticCurveTo(size / 2 + r * 0.16, size / 2 + r * 0.16, size / 2, size / 2 + r);
+      g.quadraticCurveTo(size / 2 - r * 0.16, size / 2 + r * 0.16, size / 2 - r, size / 2);
+      g.quadraticCurveTo(size / 2 - r * 0.16, size / 2 - r * 0.16, size / 2, size / 2 - r);
+      g.fill();
+      return c;
     }
 
     function shooting() {
@@ -1074,12 +1218,15 @@
         f.ph += 0.008;
         f.y += f.vy;
         f.x += Math.sin(f.ph) * f.amp;
-        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(240,244,255," + f.a.toFixed(3) + ")";
-        ctx.fill();
+        if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+        var sprite = f.gold ? sprites.gold : sprites.white;
+        if (!sprite) continue;
+        var size = 9 + f.r * 7;
+        var tw = 0.68 + 0.32 * Math.sin(f.ph * 2.4);
+        ctx.globalAlpha = Math.min(1, f.a * 1.5 * tw);
+        ctx.drawImage(sprite, f.x - size / 2, f.y - size / 2, size, size);
       }
+      ctx.globalAlpha = 1;
 
       requestAnimationFrame(frame);
     }
@@ -1088,6 +1235,9 @@
       burstUntil = Date.now() + 2200;
       for (var i = 0; i < 5; i++) setTimeout(shooting, i * 150);
     };
+
+    sprites.gold = makeStar("rgba(255,236,190,1)", "rgba(255,214,150,0.85)");
+    sprites.white = makeStar("rgba(255,253,248,1)", "rgba(255,248,235,0.8)");
 
     window.addEventListener("resize", resize);
     resize();

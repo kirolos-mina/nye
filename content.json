@@ -4,56 +4,6 @@
     "newYear": "2027-01-01T00:00:00+02:00",
     "siteTitle": "Happy New Year"
   },
-  "gate": {
-    "script1": "Type the password",
-    "script2": "to open your gift",
-    "open": "Open",
-    "hint": "",
-    "password": "",
-    "wrong": "الكود مش مظبوط 🤍 جرّبي تاني"
-  },
-  "questions": {
-    "title": "سؤالين صغيرين",
-    "list": [
-      {
-        "text": "مبسوطة على الوقت اللي عدّى واحنا مع بعض؟"
-      },
-      {
-        "text": "لو العمر اتعاد تاني، هتقبلي إني أكون الشخص اللي في حياتك؟"
-      }
-    ],
-    "yes": "آه",
-    "no": "لا",
-    "next": "يلا بينا",
-    "retry": "مش هينفع كده 😅 جرّبي تاني",
-    "refused": "طب مفيش هدية"
-  },
-  "allowRetry": false,
-  "tree": {
-    "line1": "سنة جديدة",
-    "line2": "ونورك معايا",
-    "hint": "دوسي على الشجرة تنوّر",
-    "continue": "كمّلي"
-  },
-  "memories": [
-    {
-      "src": "mem1.svg",
-      "caption": "[كابشن الصورة الأولى]"
-    },
-    {
-      "src": "mem2.svg",
-      "caption": "[كابشن الصورة التانية]"
-    },
-    {
-      "src": "mem3.svg",
-      "caption": "[كابشن الصورة التالتة]"
-    },
-    {
-      "src": "mem4.svg",
-      "caption": "[كابشن الصورة الرابعة]"
-    }
-  ],
-  "memoryNote": "صورتك هنا",
   "countdown": {
     "label": "باقي على السنة الجديدة",
     "note": "الساعة ١٢ بالليل الرسالة هتفتح لوحدها",
@@ -64,27 +14,27 @@
       "seconds": "ثانية"
     }
   },
-  "reveal": {
-    "script": "Happy New Year",
-    "title": "[العنوان — اكتبه انت]",
-    "body": "[هنا تكتب رسالة راس السنة بكلامك انت. كل سطر جديد بيطلع في سطر لوحده على الورقة. اكتب اللي انت حاسه بجد، وامسح الأقواس لما تخلص.]",
-    "after": ""
+  "gate": {
+    "script1": "Type the password",
+    "script2": "to open your gift",
+    "open": "Open",
+    "hint": "",
+    "passwordHash": "5313e5bf17148de844ff74be3663d47c6e361ca469b30a36337701233c89a15e",
+    "wrong": "الكود مش مظبوط 🤍 جرّبي تاني"
   },
-  "photos": [],
-  "photoNote": "صورتك هنا",
-  "song": {
-    "title": "",
-    "artist": "",
-    "youtubeId": "",
-    "src": ""
+  "questions": {
+    "title": "سؤالين صغيرين",
+    "yes": "آه",
+    "no": "لا",
+    "next": "يلا بينا",
+    "retry": "مش هينفع كده 😅 جرّبي تاني",
+    "refused": "طب مفيش هدية"
   },
-  "avatar": {
-    "src": "avatar.png",
-    "alt": "دودو"
+  "tree": {
+    "line1": "سنة جديدة",
+    "line2": "ونورك معايا",
+    "hint": "دوسي على الشجرة تنوّر",
+    "continue": "كمّلي"
   },
-  "avatarNote": "صورتها هنا",
-  "closing": {
-    "src": "couple.jpg",
-    "caption": ""
-  }
+  "allowRetry": false
 }

@@ -236,6 +236,8 @@ main {
 .reveal {
   justify-content: flex-start;
   padding-top: calc(34px + env(safe-area-inset-top));
+  /* room for the song button that floats at the bottom */
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
   gap: 0;
 }
 
@@ -351,6 +353,24 @@ body.is-reveal .burst {
   margin: 14px 0 0;
   animation: fadeUp 1s 1.1s ease both;
 }
+
+.yt-link {
+  margin: 22px auto 44px;
+  text-align: center;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  color: var(--gold-soft);
+  animation: fadeUp 1s 1.2s ease both;
+}
+
+.yt-link a {
+  color: var(--gold-soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--gold-line);
+  padding-bottom: 2px;
+}
+
+.yt-link[hidden] { display: none; }
 
 /* photos */
 
@@ -879,7 +899,12 @@ body.is-scene .music { opacity: 0; pointer-events: none; }
    ========================================================== */
 
 body.is-tree {
-  background: radial-gradient(120% 82% at 50% 0%, #5d1119 0%, #430c12 46%, #26050a 100%);
+  background:
+    radial-gradient(58% 34% at 50% 6%, rgba(255, 226, 178, 0.16), rgba(255, 200, 140, 0) 70%),
+    radial-gradient(70% 46% at 50% 88%, rgba(255, 148, 96, 0.13), rgba(255, 140, 90, 0) 72%),
+    radial-gradient(38% 26% at 78% 62%, rgba(233, 207, 154, 0.07), transparent 70%),
+    radial-gradient(120% 88% at 50% 4%, #6a141d 0%, #4d0d14 38%, #2c060b 74%, #1b0407 100%);
+  background-attachment: fixed;
 }
 
 body.is-tree #sky { opacity: 0; transition: opacity 1.2s ease; }
@@ -1622,9 +1647,10 @@ body.is-tree .aura {
 
 .tree-stage {
   aspect-ratio: 9 / 16;
-  max-height: 58vh;
+  max-height: 44vh;
   width: auto;
-  max-width: 92%;
+  max-width: 72%;
+  margin: 8px auto 14px;
   overflow: visible;
 }
 
@@ -1634,8 +1660,8 @@ body.is-tree .aura {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 12px;
-  filter: brightness(0.34) saturate(0.7) contrast(1.06);
+  border-radius: 4px;
+  filter: brightness(0.5) saturate(0.8) contrast(1.02);
   transition: filter 1.8s ease, transform 1.8s ease;
   z-index: 0;
 }

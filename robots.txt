@@ -1,2 +1,7 @@
+# not for search engines, not for anyone who is not her
 User-agent: *
 Disallow: /
+
+# the walk-through copy and the unlocked half stay out too
+Disallow: /preview.html
+Disallow: /private.json
