@@ -8,6 +8,12 @@
 <meta name="referrer" content="no-referrer">
 <title>Happy New Year</title>
 <meta name="theme-color" content="#06070f">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="سنة جديدة">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c1.2 6.1 5.2 10.1 11.3 11.3C21.2 14.5 17.2 18.5 16 24.6 14.8 18.5 10.8 14.5 4.7 13.3 10.8 12.1 14.8 8.1 16 2Z' fill='%23e9cf9a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,6 +84,7 @@
 
   <!-- 2. countdown -->
   <section id="countdown" class="screen countdown" hidden>
+    <button id="install" class="install-chip" type="button" hidden>ثبّتي التطبيق</button>
     <p class="year">2027</p>
     <h2 class="cd-label" id="cd-label">باقي على السنة الجديدة</h2>
     <div class="cd-grid" id="cd-grid">
@@ -124,10 +131,34 @@
     </div>
     <p class="sc-line" id="sc-line"></p>
     <p class="sc-hint" id="sc-hint">امسحي الطبقة الدهبي بصباعك</p>
+    <button id="to-note" class="gold-btn" type="button" hidden>كمّلي</button>
     <button id="sc-again" class="ghost-btn" type="button" hidden>من الأول</button>
   </section>
 
+  <!-- 5. the note: she writes back and it lands in his inbox -->
+  <section id="note" class="screen note-screen" hidden>
+    <span class="gold-rule note-rule" aria-hidden="true"><i></i></span>
+    <p class="note-invite" id="note-invite"></p>
+    <form class="note-form" id="note-form" novalidate>
+      <textarea id="note-box" class="note-box" rows="4" maxlength="800" dir="auto" spellcheck="false"></textarea>
+      <button id="note-send" class="gold-btn" type="submit" disabled>ابعتيلي</button>
+    </form>
+    <p class="note-status" id="note-status" role="status"></p>
+    <p class="note-hint" id="note-hint"></p>
+    <p class="note-sign" aria-hidden="true">&#10084;</p>
+    <button id="note-again" class="ghost-btn" type="button" hidden>من الأول</button>
+  </section>
+
 </main>
+
+<!-- how to put it on the home screen, when the browser will not ask by itself -->
+<div id="install-sheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <p class="sheet-title" id="sheet-title"></p>
+    <p class="sheet-steps" id="sheet-steps"></p>
+    <button id="sheet-close" class="gold-btn" type="button">تمام</button>
+  </div>
+</div>
 
 <canvas id="confetti" hidden aria-hidden="true"></canvas>
 

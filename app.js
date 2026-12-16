@@ -50,6 +50,26 @@
     photos: [],
     photoNote: "",
     scratch: { src: "", alt: "", line: "", hint: "" },
+    note: {
+      invite: "",
+      placeholder: "",
+      send: "ابعتيلي",
+      empty: "",
+      sending: "",
+      sent: "",
+      fail: "",
+      again: "من الأول",
+      endpoint: "",
+      subject: ""
+    },
+    pwa: {
+      label: "ثبّتي التطبيق",
+      iosTitle: "",
+      iosSteps: "",
+      otherTitle: "",
+      otherSteps: "",
+      close: "تمام"
+    },
     song: { title: "", artist: "", youtubeId: "", youtubeUrl: "", src: "" }
   };
 
@@ -108,7 +128,21 @@
     scLine: document.getElementById("sc-line"),
     scHint: document.getElementById("sc-hint"),
     scAgain: document.getElementById("sc-again"),
-    toScratch: document.getElementById("to-scratch")
+    toScratch: document.getElementById("to-scratch"),
+    toNote: document.getElementById("to-note"),
+    note: document.getElementById("note"),
+    noteInvite: document.getElementById("note-invite"),
+    noteForm: document.getElementById("note-form"),
+    noteBox: document.getElementById("note-box"),
+    noteSend: document.getElementById("note-send"),
+    noteStatus: document.getElementById("note-status"),
+    noteHint: document.getElementById("note-hint"),
+    noteAgain: document.getElementById("note-again"),
+    install: document.getElementById("install"),
+    installSheet: document.getElementById("install-sheet"),
+    sheetTitle: document.getElementById("sheet-title"),
+    sheetSteps: document.getElementById("sheet-steps"),
+    sheetClose: document.getElementById("sheet-close")
   };
 
   var cfg = DEFAULTS;
@@ -200,6 +234,8 @@
     renderWho();
     renderClosing();
     renderScratch();
+    renderNote();
+    showInstallChip();
     renderSongLink();
     setupMusic();
   }
@@ -597,7 +633,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "ask", "refused", "tree", "countdown", "reveal", "scratch"];
+  var SCREENS = ["gate", "ask", "refused", "tree", "countdown", "reveal", "scratch", "note"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -1177,6 +1213,7 @@
       el.scLabel.classList.add("gone");
       el.scHint.classList.add("gone");
       el.scLine.classList.add("show");
+      if (el.toNote) el.toNote.hidden = false;
       if (el.scAgain) el.scAgain.hidden = false;
     }
   }
@@ -1263,6 +1300,7 @@
     el.scLabel.classList.remove("gone");
     el.scHint.classList.remove("gone");
     el.scLine.classList.remove("show");
+    if (el.toNote) el.toNote.hidden = true;
     if (el.scAgain) el.scAgain.hidden = true;
 
     initScratch();
@@ -1274,6 +1312,201 @@
     setTimeout(paint, 120);
   }
 
+  /* ---------------- the note: she writes back, it lands in his inbox ---------------- */
+
+  var noteSending = false;
+
+  function noteSync() {
+    if (!el.noteBox || !el.noteSend) return;
+    var empty = el.noteBox.value.trim() === "";
+    el.noteSend.disabled = noteSending || empty;
+    if (el.noteHint) {
+      el.noteHint.textContent = empty && el.noteBox.value.length > 0 ? (cfg.note.empty || "") : "";
+    }
+  }
+
+  function noteStatus(msg, kind) {
+    if (!el.noteStatus) return;
+    el.noteStatus.textContent = msg || "";
+    el.noteStatus.classList.toggle("err", kind === "err");
+    el.noteStatus.classList.toggle("ok", kind === "ok");
+  }
+
+  function renderNote() {
+    var n = cfg.note || {};
+    if (el.noteInvite) el.noteInvite.textContent = n.invite || "";
+    if (el.noteBox) el.noteBox.placeholder = n.placeholder || "";
+    if (el.noteSend) el.noteSend.textContent = n.send || "ابعتيلي";
+    if (el.noteAgain) el.noteAgain.textContent = n.again || "من الأول";
+    noteSync();
+  }
+
+  function showNote() {
+    if (!el.note) return;
+    show(el.note);
+    /* the same warm room as the letter and the card, so the end feels like one place */
+    document.body.classList.remove("is-tree", "is-countdown", "is-scene");
+    document.body.classList.add("is-reveal");
+    stepAt = stepIndex("note");
+    paintPreviewBar();
+    noteSending = false;
+    if (el.noteBox) {
+      el.noteBox.value = "";
+      el.noteBox.readOnly = false;
+    }
+    noteStatus("", "");
+    if (el.noteAgain) el.noteAgain.hidden = true;
+    noteSync();
+  }
+
+  function postNote(text) {
+    var n = cfg.note || {};
+    var endpoint = n.endpoint || "";
+    if (!endpoint) return Promise.reject(new Error("no endpoint"));
+    var controller = new AbortController();
+    var timer = window.setTimeout(function () { controller.abort(); }, 60000);
+    return fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        message: text,
+        _subject: n.subject || "رسالة من الموقع",
+        _template: "table"
+      }),
+      signal: controller.signal,
+      keepalive: true
+    }).then(function (r) {
+      if (!r.ok) throw new Error("send failed");
+      return r.json();
+    }).then(function (data) {
+      if (!data || (data.success !== "true" && data.success !== true)) throw new Error("not accepted");
+    }).then(function () {
+      window.clearTimeout(timer);
+    }, function (err) {
+      window.clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function sendNote(e) {
+    if (e) e.preventDefault();
+    var n = cfg.note || {};
+    var text = el.noteBox ? el.noteBox.value.trim() : "";
+    if (noteSending || !text) { noteSync(); return; }
+    noteSending = true;
+    if (el.noteBox) el.noteBox.readOnly = true;
+    noteStatus(n.sending || "", "");
+    noteSync();
+    postNote(text).then(function () {
+      if (el.noteBox) {
+        el.noteBox.value = "";
+        if (el.noteBox.blur) el.noteBox.blur();
+      }
+      noteStatus(n.sent || "", "ok");
+      if (el.noteAgain) el.noteAgain.hidden = false;
+    }).catch(function () {
+      noteStatus(n.fail || "", "err");
+    }).then(function () {
+      noteSending = false;
+      if (el.noteBox) el.noteBox.readOnly = false;
+      noteSync();
+    });
+  }
+
+  /* ---------------- put it on her home screen ---------------- */
+
+  var installPrompt = null;
+  var installBound = false;
+
+  function isStandalone() {
+    try {
+      if (window.matchMedia("(display-mode: standalone)").matches) return true;
+      if (window.matchMedia("(display-mode: fullscreen)").matches) return true;
+    } catch (e) {}
+    return window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    var ua = navigator.userAgent || "";
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
+  }
+
+  function showInstallChip() {
+    if (!el.install) return;
+    el.install.textContent = (cfg.pwa && cfg.pwa.label) || "ثبّتي التطبيق";
+    el.install.hidden = isStandalone();
+  }
+
+  function openSheet(title, steps) {
+    if (!el.installSheet) return;
+    if (el.sheetTitle) el.sheetTitle.textContent = title || "";
+    if (el.sheetSteps) el.sheetSteps.textContent = steps || "";
+    if (el.sheetClose) el.sheetClose.textContent = (cfg.pwa && cfg.pwa.close) || "تمام";
+    el.installSheet.hidden = false;
+  }
+
+  function closeSheet() {
+    if (el.installSheet) el.installSheet.hidden = true;
+  }
+
+  function wireInstall() {
+    if (installBound) return;
+    installBound = true;
+
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      installPrompt = e;
+      showInstallChip();
+    });
+
+    window.addEventListener("appinstalled", function () {
+      installPrompt = null;
+      if (el.install) el.install.hidden = true;
+    });
+
+    if (el.install) {
+      el.install.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var p = cfg.pwa || {};
+        if (installPrompt) {
+          var prompt = installPrompt;
+          installPrompt = null;
+          try { prompt.prompt(); } catch (err) {}
+          if (prompt.userChoice && prompt.userChoice.then) {
+            prompt.userChoice.then(function (res) {
+              if (res && res.outcome === "accepted" && el.install) el.install.hidden = true;
+            }).catch(function () {});
+          }
+          return;
+        }
+        /* no browser prompt to give: show her the two taps herself */
+        if (isIOS()) openSheet(p.iosTitle, p.iosSteps);
+        else openSheet(p.otherTitle, p.otherSteps);
+      });
+    }
+
+    if (el.sheetClose) el.sheetClose.addEventListener("click", closeSheet);
+    if (el.installSheet) {
+      el.installSheet.addEventListener("click", function (e) {
+        if (e.target === el.installSheet) closeSheet();
+      });
+    }
+
+    showInstallChip();
+  }
+
+  function registerSW() {
+    if (!("serviceWorker" in navigator)) return;
+    var https = location.protocol === "https:";
+    var local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    if (!https && !local) return;
+    try {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+    } catch (e) {}
+  }
+
   /* ---------------- boot ---------------- */
 
   function boot() {
@@ -1283,6 +1516,20 @@
 
     el.tree.addEventListener("click", lightTree);
     if (el.toScratch) el.toScratch.addEventListener("click", showScratch);
+    if (el.toNote) el.toNote.addEventListener("click", showNote);
+    if (el.noteForm) el.noteForm.addEventListener("submit", sendNote);
+    if (el.noteBox) el.noteBox.addEventListener("input", noteSync);
+    if (el.noteAgain) {
+      el.noteAgain.addEventListener("click", function () {
+        resetFlow();
+        showTree();
+        lightTree();
+        stepAt = stepIndex("lit");
+        paintPreviewBar();
+      });
+    }
+    wireInstall();
+    registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {
         resetFlow();
@@ -1332,7 +1579,8 @@
     { key: "tree", name: "الشجرة (مطفية)" },
     { key: "lit", name: "الشجرة (منوّرة)" },
     { key: "1", name: "سانتا والباب والرسالة" },
-    { key: "scratch", name: "الكارت الأخير" }
+    { key: "scratch", name: "الكارت الأخير" },
+    { key: "note", name: "خانة الكلام" }
   ];
   var stepAt = 0;
   var barEls = null;
@@ -1397,6 +1645,7 @@
     for (var rg = 0; rg < resetGifts.length; rg++) resetGifts[rg].classList.remove("pulse");
     el.toCountdown.hidden = true;
     if (el.toScratch) el.toScratch.hidden = true;
+    if (el.toNote) el.toNote.hidden = true;
     if (el.music) { el.music.hidden = true; el.music.classList.remove("wants", "playing"); }
     gateCode = "";
     el.gateWrong.hidden = true;
@@ -1413,6 +1662,7 @@
       if (key === "tree") { showTree(); return; }
       if (key === "lit") { showTree(); lightTree(); return; }
       if (key === "scratch") { showScratch(); return; }
+      if (key === "note") { showNote(); return; }
       resetFlow();
       openLetter();
     });

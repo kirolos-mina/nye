@@ -1946,3 +1946,177 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 .ghost-btn[hidden] { display: none; }
 
 .reveal .gold-btn { margin-top: 26px; }
+
+/* ---------- the note: she writes back ---------- */
+
+/* top-anchored on purpose: the phone keyboard shrinks the visual viewport,
+   and a top-anchored screen never re-centres or jumps under her thumb */
+.note-screen {
+  gap: 0;
+  justify-content: flex-start;
+  padding: 13vh 22px calc(22px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: 40vh;
+}
+
+.note-rule { margin: 0 0 18px; }
+
+.note-invite {
+  max-width: 306px;
+  margin: 0 0 22px;
+  font-family: var(--arabic);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.95;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.note-form {
+  width: 100%;
+  max-width: 322px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.note-box {
+  width: 100%;
+  min-height: 148px;
+  padding: 16px 18px;
+  border: 1px solid rgba(233, 207, 154, 0.3);
+  border-radius: 22px;
+  background:
+    radial-gradient(130% 92% at 50% 0%, rgba(233, 207, 154, 0.11), rgba(233, 207, 154, 0) 62%),
+    linear-gradient(180deg, rgba(58, 26, 52, 0.5), rgba(11, 8, 17, 0.66));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -18px 30px -24px rgba(0, 0, 0, 0.9),
+    0 22px 40px -30px rgba(0, 0, 0, 0.95);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 16px;
+  line-height: 1.8;
+  resize: none;
+  outline: none;
+  scroll-margin-block: 96px;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+}
+
+.note-box::placeholder { color: rgba(233, 207, 154, 0.38); }
+
+.note-box:focus {
+  border-color: rgba(233, 207, 154, 0.6);
+  background:
+    radial-gradient(130% 92% at 50% 0%, rgba(233, 207, 154, 0.17), rgba(233, 207, 154, 0) 64%),
+    linear-gradient(180deg, rgba(64, 28, 56, 0.6), rgba(13, 9, 20, 0.72));
+  box-shadow:
+    0 0 0 1px rgba(233, 207, 154, 0.26),
+    0 0 30px rgba(233, 207, 154, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.note-form .gold-btn {
+  margin-top: 20px;
+  min-width: 132px;
+}
+
+.note-status {
+  min-height: 21px;
+  margin: 16px 0 0;
+  font-family: var(--ui);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--gold);
+  transition: opacity 0.3s ease;
+}
+
+.note-status.ok {
+  color: #f3e2b8;
+  text-shadow: 0 0 18px rgba(233, 207, 154, 0.35);
+}
+
+.note-status.err { color: #e9a7a7; }
+
+.note-hint {
+  min-height: 16px;
+  margin: 4px 0 0;
+  font-family: var(--ui);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* the small heart at the foot of the last screen, like the letter's */
+.note-sign {
+  margin: auto 0 0;
+  padding-top: 24px;
+  font-size: 14px;
+  line-height: 1;
+  color: #e08b86;
+  animation: fadeUp 1s 0.4s ease both;
+}
+
+.note-screen .ghost-btn { margin-top: 14px; }
+
+/* the way on sits above the way back on the card screen */
+.scratch-screen .gold-btn { margin-top: 16px; }
+
+/* ---------- put it on her home screen ---------- */
+
+.install-chip {
+  margin: 0 0 18px;
+  padding: 8px 16px;
+  font-family: var(--ui);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  background: rgba(233, 207, 154, 0.07);
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.install-chip[hidden] { display: none; }
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+  background: rgba(4, 4, 10, 0.66);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+.sheet[hidden] { display: none; }
+
+.sheet-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 20px 20px;
+  border: 1px solid var(--gold-line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #1c1226, #0b0913);
+  box-shadow: 0 30px 60px -30px #000;
+  text-align: center;
+}
+
+.sheet-title {
+  margin: 0 0 10px;
+  font-family: var(--ui);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--gold);
+}
+
+.sheet-steps {
+  margin: 0 0 18px;
+  font-family: var(--ui);
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.sheet .gold-btn { margin: 0; }
