@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:wght@300;400;500&family=Great+Vibes&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body class="is-tree">
 
@@ -85,6 +85,7 @@
   <!-- 2. countdown -->
   <section id="countdown" class="screen countdown" hidden>
     <button id="install" class="install-chip" type="button" hidden>ثبّتي التطبيق</button>
+    <button id="notify" class="install-chip notify-chip" type="button" hidden>فعّلي الإشعارات</button>
     <p class="year">2027</p>
     <h2 class="cd-label" id="cd-label">باقي على السنة الجديدة</h2>
     <div class="cd-grid" id="cd-grid">
@@ -301,6 +302,7 @@
 
 <div id="yt" class="yt" aria-hidden="true"></div>
 
-<script src="app.js?v=6"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

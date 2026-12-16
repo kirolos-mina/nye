@@ -144,6 +144,7 @@
     noteHint: document.getElementById("note-hint"),
     noteAgain: document.getElementById("note-again"),
     install: document.getElementById("install"),
+    notify: document.getElementById("notify"),
     installSheet: document.getElementById("install-sheet"),
     sheetTitle: document.getElementById("sheet-title"),
     sheetSteps: document.getElementById("sheet-steps"),
@@ -241,6 +242,7 @@
     renderScratch();
     renderNote();
     showInstallChip();
+    paintNotify();
     renderSongLink();
     setupMusic();
   }
@@ -1583,6 +1585,83 @@
     showInstallChip();
   }
 
+  /* ---------------- the midnight notification ---------------- */
+
+  var pushReady = false;
+  var pushAsked = false;
+
+  function notifyLabel(text, disabled) {
+    if (!el.notify) return;
+    el.notify.textContent = text;
+    el.notify.disabled = !!disabled;
+  }
+
+  function paintNotify() {
+    var p = cfg.push || {};
+    if (!el.notify) return;
+    /* nothing to offer until OneSignal is actually on the page with an app id */
+    if (!pushReady) {
+      el.notify.hidden = true;
+      return;
+    }
+    var OS = window.OneSignal;
+    var perm = OS && OS.Notifications && OS.Notifications.permission ? OS.Notifications.permission : "default";
+    el.notify.hidden = false;
+    el.notify.classList.toggle("is-on", perm === true || perm === "granted");
+    if (perm === true || perm === "granted") {
+      notifyLabel(p.done || "الإشعارات شغالة ✓", true);
+      el.notify.title = p.hint || "";
+    } else if (perm === "denied") {
+      notifyLabel(p.denied || "", true);
+      el.notify.title = p.hint || "";
+    } else {
+      notifyLabel(p.label || "فعّلي الإشعارات", false);
+      el.notify.title = p.hint || "";
+    }
+  }
+
+  function wirePush() {
+    var p = cfg.push || {};
+    if (!p.appId) return;
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(function (OneSignal) {
+      OneSignal.init({
+        appId: p.appId,
+        safari_web_id: p.safariWebId || undefined,
+        serviceWorkerPath: "sw.js",
+        serviceWorkerParam: { scope: "./" },
+        notifyButton: { enable: false },
+        promptOptions: { slidedown: { enabled: false } },
+        welcomeNotification: { disable: true },
+        allowLocalhostAsSecureOrigin: true
+      }).then(function () {
+        pushReady = true;
+        paintNotify();
+      }).catch(function () {});
+      if (OneSignal.Notifications && OneSignal.Notifications.addEventListener) {
+        OneSignal.Notifications.addEventListener("permissionChange", function () { paintNotify(); });
+      }
+    });
+
+    if (el.notify) {
+      el.notify.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var OS = window.OneSignal;
+        if (!OS || !OS.Notifications || pushAsked) return;
+        pushAsked = true;
+        notifyLabel((cfg.push && cfg.push.waiting) || "", true);
+        OS.Notifications.requestPermission().then(function () {
+          pushAsked = false;
+          paintNotify();
+        }).catch(function () {
+          pushAsked = false;
+          paintNotify();
+        });
+      });
+    }
+  }
+
   function registerSW() {
     if (!("serviceWorker" in navigator)) return;
     var https = location.protocol === "https:";
@@ -1615,6 +1694,7 @@
       });
     }
     wireInstall();
+    wirePush();
     registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {

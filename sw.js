@@ -1,7 +1,11 @@
 /* A small service worker so the site opens from her home screen even on a
    weak connection. Nothing private is kept here: private.json is never cached. */
 
-var CACHE = "nye-shell-v2";
+/* OneSignal's push worker lives inside this one, so a notification can wake
+   the site without a second service worker fighting for the same scope */
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+
+var CACHE = "nye-shell-v3";
 var SHELL = [
   "./",
   "./index.html",
