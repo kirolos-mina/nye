@@ -670,8 +670,8 @@ body.is-scene .music { opacity: 0; pointer-events: none; }
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 108px;
-  height: 176px;
+  width: 76px;
+  height: 126px;
   transform: translateX(-50%) translateY(10px);
   opacity: 0;
   transition: opacity 1.2s 0.25s ease, transform 1.2s 0.25s cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -685,8 +685,8 @@ body.is-scene .music { opacity: 0; pointer-events: none; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 12%;
-  border-radius: 54px 54px 0 0;
+  object-position: 50% 6%;
+  border-radius: 38px 38px 0 0;
   box-shadow: 0 0 0 2px rgba(255, 226, 178, 0.5), 0 0 34px rgba(255, 200, 150, 0.45);
 }
 
@@ -760,14 +760,38 @@ body.is-scene .music { opacity: 0; pointer-events: none; }
   z-index: 4;
 }
 
-/* the envelope: cream, red heart, warm glow. santa is not drawn */
+/* santa, standing at the door, warm lit */
+.santa {
+  position: absolute;
+  right: -14px;
+  bottom: 38px;
+  width: 152px;
+  height: 219px;
+  z-index: 4;
+  transform: translateX(150%) translateY(4px);
+  transition: transform 1.5s cubic-bezier(0.33, 0.66, 0.3, 1);
+  filter: drop-shadow(-10px 14px 22px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 22px rgba(255, 186, 120, 0.28));
+}
+
+.santa svg { display: block; width: 100%; height: 100%; }
+
+.scene.playing .santa { transform: translateX(0) translateY(0); }
+.scene.playing .santa svg { animation: santaStep 0.6s ease-in-out infinite; }
+.scene.arrived .santa svg { animation: none; }
+
+@keyframes santaStep {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-2.5px) rotate(1deg); }
+}
+
+/* the envelope: cream, red heart, warm glow, held between them */
 .envelope {
   position: absolute;
-  left: 50%;
-  bottom: 96px;
-  width: 58px;
-  height: 41px;
-  margin-left: -29px;
+  left: 64%;
+  bottom: 146px;
+  width: 54px;
+  height: 38px;
+  margin-left: -27px;
   z-index: 5;
   opacity: 0;
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 18px rgba(255, 214, 158, 0.65));
@@ -789,19 +813,15 @@ body.is-scene .music { opacity: 0; pointer-events: none; }
   50% { opacity: 1; transform: scale(1.06); }
 }
 
-.scene.playing .envelope { animation: envArrive 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) 0.15s both; }
-.scene.handoff .envelope { animation: envLift 1.6s cubic-bezier(0.35, 0.15, 0.3, 1) both; }
+/* he opens the sack, the envelope comes out of it, he hands it over */
+.scene.handoff .envelope { animation: envHand 2.3s cubic-bezier(0.4, 0.1, 0.3, 1) both; }
 
-@keyframes envArrive {
-  0% { transform: translateY(-26px) scale(0.86); opacity: 0; }
-  40% { opacity: 1; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
-}
-
-@keyframes envLift {
-  0% { transform: translateY(0) scale(1); opacity: 1; }
-  55% { transform: translateY(-58px) scale(1.06); opacity: 1; }
-  100% { transform: translateY(-92px) scale(1.16); opacity: 0; }
+@keyframes envHand {
+  0% { transform: translate(0, -4px) scale(0.5); opacity: 0; }
+  16% { transform: translate(-6px, -10px) scale(0.95); opacity: 1; }
+  52% { transform: translate(-78px, -16px) scale(1.06); opacity: 1; }
+  82% { transform: translate(-104px, -6px) scale(1.12); opacity: 1; }
+  100% { transform: translate(-110px, 2px) scale(1.18); opacity: 0; }
 }
 
 /* knocks */
@@ -904,7 +924,8 @@ body.is-tree {
   background-attachment: fixed;
 }
 
-body.is-tree #sky { opacity: 0; transition: opacity 1.2s ease; }
+/* the stars keep falling on the tree screens too */
+body.is-tree #sky { opacity: 0.75; transition: opacity 1.2s ease; }
 
 body.is-tree .aura {
   background: radial-gradient(closest-side, rgba(233, 207, 154, 0.24), transparent 72%);
@@ -1051,17 +1072,20 @@ body.is-tree .aura {
 
 .mem {
   position: absolute;
-  width: 29%;
+  width: 30%;
   margin: 0;
-  padding: 5px 5px 0;
-  background: #fbf7ec;
-  border-radius: 2px;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.44);
+  padding: 0;
+  background: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5));
   pointer-events: auto;
   cursor: pointer;
   opacity: 0;
   transform: translateY(-14px) scale(0.94) rotate(var(--rot, 0deg));
 }
+
+.mem svg { display: block; width: 100%; height: auto; }
+
+.mem:hover svg, .mem:active svg { transform: translateY(-2px); transition: transform 0.2s ease; }
 
 .tree-screen.is-lit .mem {
   animation: memIn 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
@@ -1071,10 +1095,10 @@ body.is-tree .aura {
   to { opacity: 1; transform: rotate(var(--rot, 0deg)); }
 }
 
-.mem-1 { top: 3%; right: -6%; --rot: 7deg; }
-.mem-2 { top: 25%; left: -7%; --rot: -8deg; }
-.mem-3 { top: 51%; right: -8%; --rot: 5deg; }
-.mem-4 { top: 69%; left: -5%; --rot: -6deg; }
+.mem-1 { top: 2%; right: -7%; --rot: 6deg; width: 27%; }
+.mem-2 { top: 24%; left: -9%; --rot: -7deg; width: 37%; }
+.mem-3 { top: 49%; right: -9%; --rot: 5deg; width: 25%; }
+.mem-4 { top: 68%; left: -6%; --rot: -5deg; width: 33%; }
 
 .mem img,
 .mem-ph {
@@ -1094,18 +1118,7 @@ body.is-tree .aura {
   font-size: 19px;
 }
 
-.mem figcaption {
-  font-family: var(--ui);
-  font-size: 8.6px;
-  line-height: 1.55;
-  color: #4a3520;
-  padding: 4px 2px 6px;
-  text-align: center;
-  min-height: 18px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.mem figcaption { display: none; }
 
 .peg {
   position: absolute;
@@ -1165,7 +1178,8 @@ body.is-tree .aura {
 
 .mem-big {
   margin: 0;
-  width: min(84vw, 330px);
+  width: min(90vw, 382px);
+  max-height: 88vh;
   padding: 10px 10px 0;
   background: #fbf7ec;
   border-radius: 3px;
@@ -1179,18 +1193,21 @@ body.is-tree .aura {
 .mem-big img {
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: auto;
+  max-height: 64vh;
   object-fit: cover;
+  aspect-ratio: 4 / 5;
   background: #e8ddc8;
 }
 
 .mem-big figcaption {
-  font-family: var(--ui);
-  font-size: 15px;
-  line-height: 1.7;
+  font-family: var(--arabic);
+  font-size: 17px;
+  line-height: 1.95;
   color: #3d2a18;
-  padding: 12px 6px 14px;
+  padding: 14px 8px 16px;
   text-align: center;
+  direction: rtl;
 }
 
 .mem-hint {

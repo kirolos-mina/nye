@@ -311,6 +311,52 @@
 
   /* ---------------- memories on the tree ---------------- */
 
+  /* four different wrapped gifts: different wrap, ribbon, bow and size */
+  var GIFT_STYLES = [
+    { a: "#fffdf5", b: "#e6d3ac", rib: "#f0cd8c", rib2: "#b98f45", bow: "round" },
+    { a: "#c8403a", b: "#6d1013", rib: "#f3d79c", rib2: "#b98f45", bow: "loops" },
+    { a: "#f2d49a", b: "#b3853c", rib: "#a91d2b", rib2: "#6d1013", bow: "knot" },
+    { a: "#f9ece6", b: "#d3a094", rib: "#f3d79c", rib2: "#b98f45", bow: "star" }
+  ];
+
+  function giftMarkup(i) {
+    var g = GIFT_STYLES[i % GIFT_STYLES.length];
+    var id = "g" + i;
+    var bow = "";
+    if (g.bow === "round") {
+      bow = '<circle cx="50" cy="30" r="9" fill="url(#' + id + 'r)"/>' +
+            '<circle cx="47" cy="27" r="3" fill="#fff" opacity="0.55"/>';
+    } else if (g.bow === "loops") {
+      bow = '<path d="M50 32c-13-5-21-12-19-19 2-6 10-6 15 0 5 5 7 12 4 19Z" fill="url(#' + id + 'r)"/>' +
+            '<path d="M50 32c13-5 21-12 19-19-2-6-10-6-15 0-5 5-7 12-4 19Z" fill="url(#' + id + 'r)"/>' +
+            '<circle cx="50" cy="31" r="5.5" fill="#ffe9bd"/>';
+    } else if (g.bow === "knot") {
+      bow = '<path d="M50 32c-7-8-3-14 2-14s7 7 3 14" fill="url(#' + id + 'r)"/>' +
+            '<path d="M50 32c7-8 3-14-2-14s-7 7-3 14" fill="url(#' + id + 'r)"/>' +
+            '<circle cx="50" cy="31" r="3.4" fill="url(#' + id + 'r)"/>';
+    } else {
+      bow = '<path d="M50 24l3.2 6.6 7.3 1-5.3 5 1.3 7.2L50 40.4 43.5 44l1.3-7.2-5.3-5 7.3-1Z" fill="url(#' + id + 'r)"/>';
+    }
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+        '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + g.a + '"/><stop offset="1" stop-color="' + g.b + '"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + g.rib + '"/><stop offset="1" stop-color="' + g.rib2 + '"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<ellipse cx="50" cy="92" rx="34" ry="5" fill="#0b0406" opacity="0.35"/>' +
+      '<rect x="14" y="36" width="72" height="54" rx="3" fill="url(#' + id + 'w)"/>' +
+      '<rect x="10" y="28" width="80" height="14" rx="3" fill="url(#' + id + 'w)"/>' +
+      '<rect x="10" y="28" width="80" height="14" rx="3" fill="#000" opacity="0.12"/>' +
+      '<rect x="44" y="28" width="12" height="62" fill="url(#' + id + 'r)"/>' +
+      '<rect x="10" y="42" width="80" height="9" fill="url(#' + id + 'r)" opacity="0.95"/>' +
+      '<rect x="10" y="28" width="80" height="14" rx="3" fill="none" stroke="#000" stroke-width="0.8" opacity="0.18"/>' +
+      bow +
+      '</svg>';
+  }
+
   function renderMemories() {
     var box = el.memories;
     if (!box) return;
@@ -323,28 +369,7 @@
       var fig = document.createElement("figure");
       fig.className = "mem mem-" + (i + 1);
       fig.style.animationDelay = (0.15 + i * 0.18).toFixed(2) + "s";
-
-      var peg = document.createElement("span");
-      peg.className = "peg";
-      fig.appendChild(peg);
-
-      var src = mem.src && String(mem.src).trim();
-      if (src) {
-        var img = document.createElement("img");
-        img.src = src;
-        img.alt = mem.caption || "";
-        img.decoding = "async";
-        fig.appendChild(img);
-      } else {
-        var ph = document.createElement("div");
-        ph.className = "mem-ph";
-        ph.innerHTML = "<span>&#10084;</span>";
-        fig.appendChild(ph);
-      }
-
-      var cap = document.createElement("figcaption");
-      cap.textContent = mem.caption || cfg.memoryNote || "";
-      fig.appendChild(cap);
+      fig.innerHTML = '<span class="peg"></span>' + giftMarkup(i);
 
       fig.addEventListener("click", function (e) {
         e.stopPropagation();
@@ -1258,19 +1283,21 @@
     function frame(t) {
       ctx.clearRect(0, 0, w, h);
 
+      if (!sprites.gold) {
+        sprites.gold = makeStar("rgba(255,240,205,1)", "rgba(255,208,140,0.85)");
+        sprites.white = makeStar("rgba(255,255,255,1)", "rgba(226,238,255,0.85)");
+      }
       for (var i = 0; i < stars.length; i++) {
         var s = stars[i];
         s.tw += 0.014 * s.tws;
         s.y -= s.vy;
-        if (s.y < -2) { s.y = h + 2; s.x = Math.random() * w; }
-        var alpha = s.a * (0.62 + 0.38 * Math.sin(s.tw));
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = s.gold
-          ? "rgba(233,207,154," + alpha.toFixed(3) + ")"
-          : "rgba(238,242,255," + alpha.toFixed(3) + ")";
-        ctx.fill();
+        if (s.y < -14) { s.y = h + 14; s.x = Math.random() * w; }
+        var alpha = s.a * (0.55 + 0.45 * Math.sin(s.tw));
+        var size = (5.5 + s.r * 11) * (0.85 + 0.25 * Math.sin(s.tw * 1.3));
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.drawImage(s.gold ? sprites.gold : sprites.white, s.x - size / 2, s.y - size / 2, size, size);
       }
+      ctx.globalAlpha = 1;
 
       for (var j = shots.length - 1; j >= 0; j--) {
         var sh = shots[j];
