@@ -1,7 +1,11 @@
 # Credits / مصادر الصور
 
-The two photos in this site come from Pexels under the Pexels License
+The two photographs in this site come from Pexels under the Pexels License
 (free to use, no attribution required — credited here anyway).
+
+The fourteen couple illustrations (c1–c14) were made for this site with an
+image model from the owner's own renders, so the same two characters appear
+everywhere. They are not stock photos and carry no third-party licence.
 
 | File | Photo | Photographer | Licence |
 | --- | --- | --- | --- |
@@ -15,7 +19,9 @@ Both files were cropped, colour graded and re-compressed for the phone screen.
 glow and a contact shadow on a transparent background, then saved as WebP so it
 sits on the site's own burgundy wall. `gift.jpg` is 720×975.
 
-`avatar.png` and `couple.jpg` are the owner's own images.
+`c1–c14` are the generated couple illustrations: `c1–c4` on the tree,
+`c5–c12` the strip under the letter, `c13` her in the doorway, `c14` the
+closing photo.
 
 The song is Tamer Ashour, «مكاني الصح», played from the official upload on
 YouTube (privacy-enhanced embed, nothing hosted here):
@@ -28,4 +34,8 @@ https://www.youtube.com/watch?v=Pe7MPafp65U
 - الأغنية: تامر عاشور — «مكاني الصح»، من اليوتيوب الرسمي، مش مرفوعة على الموقع.
 
 ## صور الكابل
-الصور الثمانية (ph1-ph8.webp) صور الكابل الخاصة بيك، نفس الثمانية اللي كانت في الموقع القديم.
+الصور الأربعتاشر (c1-c14) معمولة للموقع ده بموديل صور من الرندرات بتاعتك،
+عشان يبقوا نفس الشخصيتين في كل صورة. مش صور ستوك ومفيش عليها أي رخصة.
+- c1-c4: صور الشجرة (الهدايا الأربعة).
+- c5-c12: شريط الصور تحت الرسالة.
+- c13: هي في الباب. c14: الصورة الأخيرة.
