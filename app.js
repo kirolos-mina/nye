@@ -1032,19 +1032,102 @@
 
     /* the preview is his own walk-through: the clock never blocks it */
     if (preview) {
-      loadPrivate().then(function () {
-        if (preview === "gate") { showGate(); return; }
-        if (preview === "ask") { startQuestions(); return; }
-        if (preview === "tree") { showTree(); return; }
-        if (preview === "lit") { showTree(); lightTree(); return; }
-        if (preview === "countdown") { startCountdown(); return; }
-        openLetter();
-      });
+      document.body.classList.add("is-preview");
+      buildPreviewBar();
+      routeStep(preview, true);
       return;
     }
 
     if (Date.now() >= endAt) { afterMidnight(); return; }
     startCountdown();
+  }
+
+  /* ---------------- the preview bar: six steps, one page, no reload ---------------- */
+
+  var STEPS = [
+    { key: "countdown", name: "العد التنازلي" },
+    { key: "gate", name: "صندوق الهدية والكود" },
+    { key: "ask", name: "السؤالين" },
+    { key: "tree", name: "الشجرة (مطفية)" },
+    { key: "lit", name: "الشجرة (منوّرة)" },
+    { key: "1", name: "سانتا والباب والرسالة" }
+  ];
+  var stepAt = 0;
+  var barEls = null;
+
+  function stepIndex(key) {
+    for (var i = 0; i < STEPS.length; i++) if (STEPS[i].key === key) return i;
+    return 0;
+  }
+
+  function buildPreviewBar() {
+    var bar = document.createElement("div");
+    bar.className = "pbar";
+    bar.innerHTML =
+      '<span class="pbar-tag">تجريبي</span>' +
+      '<span class="pbar-name" id="pbar-name"></span>' +
+      '<span class="pbar-count" id="pbar-count"></span>' +
+      '<button type="button" class="pbar-btn" id="pbar-prev">رجوع</button>' +
+      '<button type="button" class="pbar-btn next" id="pbar-next">التالي</button>';
+    document.body.appendChild(bar);
+    barEls = {
+      bar: bar,
+      name: document.getElementById("pbar-name"),
+      count: document.getElementById("pbar-count"),
+      prev: document.getElementById("pbar-prev"),
+      next: document.getElementById("pbar-next")
+    };
+    barEls.prev.addEventListener("click", function () { goStep(-1); });
+    barEls.next.addEventListener("click", function () { goStep(1); });
+  }
+
+  function paintPreviewBar() {
+    if (!barEls) return;
+    var step = STEPS[stepAt];
+    barEls.name.textContent = step.name;
+    barEls.count.textContent = (stepAt + 1) + " / " + STEPS.length;
+    barEls.prev.disabled = stepAt === 0;
+    barEls.next.disabled = stepAt === STEPS.length - 1;
+  }
+
+  function goStep(delta) {
+    var to = stepAt + delta;
+    if (to < 0 || to >= STEPS.length) return;
+    routeStep(STEPS[to].key);
+  }
+
+  /* wipe every screen and every one-shot flag, so a step can be walked again */
+  function resetFlow() {
+    clearSceneTimers();
+    scenePlaying = false;
+    revealed = false;
+    lit = false;
+    started = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    if (el.scene) { el.scene.hidden = true; el.scene.className = "scene"; }
+    document.body.classList.remove("is-scene", "is-reveal", "is-countdown", "is-tree");
+    el.tree.classList.remove("is-lit");
+    el.treeHint.classList.remove("gone");
+    el.toCountdown.hidden = true;
+    el.music.hidden = true;
+    el.music.classList.remove("wants", "playing");
+    gateCode = "";
+    el.gateWrong.hidden = true;
+  }
+
+  function routeStep(key, first) {
+    stepAt = stepIndex(key);
+    paintPreviewBar();
+    if (!first) resetFlow();
+    loadPrivate().then(function () {
+      if (key === "countdown") { startCountdown(); return; }
+      if (key === "gate") { showGate(); return; }
+      if (key === "ask") { startQuestions(); return; }
+      if (key === "tree") { showTree(); return; }
+      if (key === "lit") { showTree(); lightTree(); return; }
+      resetFlow();
+      openLetter();
+    });
   }
 
   /* midnight: the clock is done, the gift box comes next */
