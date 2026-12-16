@@ -593,6 +593,9 @@
       var node = el[key];
       if (node) node.hidden = node !== section;
     });
+    /* every screen starts at its own top: a screen left scrolled would hide
+       the headline and the hint above the fold */
+    window.scrollTo(0, 0);
   }
 
   /* ---------------- the gate and the two questions ---------------- */
