@@ -366,7 +366,7 @@
       el.memBigImg.hidden = true;
       el.memBigImg.removeAttribute("src");
     }
-    el.memBigCap.textContent = mem.caption || cfg.memoryNote || "";
+    el.memBigCap.textContent = mem.message || mem.caption || cfg.memoryNote || "";
     el.memView.hidden = false;
     requestAnimationFrame(function () { el.memView.classList.add("open"); });
   }
@@ -973,8 +973,8 @@
     later(function () { el.scene.classList.add("knocking"); }, 1900);
     later(function () { el.scene.classList.remove("knocking"); }, 3150);
     later(function () { el.scene.classList.add("open"); }, 3100);
-    later(function () { el.scene.classList.add("handoff"); }, 4000);
-    later(showLetter, 5350);
+    later(function () { el.scene.classList.add("handoff"); }, 3500);
+    later(showLetter, 5750);
     later(function () { el.scene.classList.add("leaving"); }, 5500);
     later(function () {
       el.scene.hidden = true;
