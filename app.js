@@ -110,7 +110,6 @@
   var audio = null;
   var ytPlayer = null;
   var ytReady = false;
-  var musicWanted = false;
 
   function deepMerge(base, extra) {
     var out = {};
@@ -191,7 +190,7 @@
     renderWho();
     renderClosing();
     renderSongLink();
-    if (withPrivate) setupMusic();
+    setupMusic();
   }
 
   function renderClosing() {
@@ -417,28 +416,30 @@
   }
 
   /* ---------------- music ---------------- */
+  /* The song is the official upload, played from YouTube's own embed.
+     It starts on her very first touch anywhere on the page and never stops:
+     no button, no second tap. */
 
   var musicAvailable = false;
+  var ytId = "";
+  var ytFrame = null;
+  var ytBooted = false;
+  var songStarted = false;
+  var songTries = 0;
 
   function setupMusic() {
     var song = cfg.song || {};
     var hasAudio = !!(song.src && String(song.src).trim());
     var hasYt = !!(song.youtubeId && String(song.youtubeId).trim());
 
-    if (song.title) {
-      el.musicText.textContent = song.title;
-    } else if (song.artist) {
-      el.musicText.textContent = song.artist;
-    } else {
-      el.musicText.textContent = "الأغنية";
-    }
+    /* there is no play button any more */
+    if (el.music) el.music.hidden = true;
 
-    /* never hosted here: the song is the official upload, played from YouTube */
     if (hasYt) {
       musicAvailable = true;
-      el.music.hidden = true;
-      el.music.addEventListener("click", toggleMusic);
-      loadYouTube(song.youtubeId);
+      ytId = String(song.youtubeId).trim();
+      armSong();
+      loadYouTubeApi();
       return;
     }
 
@@ -448,8 +449,50 @@
       audio.src = song.src;
       audio.loop = true;
       audio.preload = "none";
-      el.music.hidden = true;
-      el.music.addEventListener("click", toggleMusic);
+      armSong();
+    }
+  }
+
+  /* her first tap, click, or key anywhere starts it */
+  function armSong() {
+    var go = function () { startSong(); };
+    document.addEventListener("pointerdown", go, true);
+    document.addEventListener("touchstart", go, true);
+    document.addEventListener("mousedown", go, true);
+    document.addEventListener("click", go, true);
+    document.addEventListener("keydown", go, true);
+  }
+
+  function playerState() {
+    var st = -1;
+    try { st = (ytPlayer && ytReady && ytPlayer.getPlayerState) ? ytPlayer.getPlayerState() : -1; } catch (e) { st = -1; }
+    return st;
+  }
+
+  /* every tap tries again until it is actually playing; three tries at most */
+  function startSong() {
+    if (!musicAvailable) return;
+    if (audio) {
+      if (songStarted) return;
+      songStarted = true;
+      audio.muted = false;
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+      return;
+    }
+    if (!ytId) return;
+    var st = playerState();
+    if (st === 1 || st === 3) { songStarted = true; return; }
+    if (songTries >= 3) return;
+    songTries += 1;
+    songStarted = true;
+    if (st === -1 || !ytReady) { mountYouTube(true); return; }
+    try {
+      ytPlayer.unMute();
+      ytPlayer.setVolume(100);
+      ytPlayer.playVideo();
+    } catch (e) {
+      mountYouTube(true);
     }
   }
 
@@ -469,96 +512,77 @@
     box.hidden = false;
   }
 
-  function loadYouTube(id) {
+  function loadYouTubeApi() {
+    if (window.YT && window.YT.Player) { mountYouTube(false); return; }
+    if (window.__ytApiLoading) return;
+    window.__ytApiLoading = true;
     var tag = document.createElement("script");
     tag.src = "https://www.youtube.com/iframe_api";
     tag.onload = function () {
-      window.onYouTubeIframeAPIReady = function () {
-        ytPlayer = new window.YT.Player(el.yt, {
-          videoId: id,
-          host: "https://www.youtube-nocookie.com",
-          playerVars: {
-            autoplay: 0, controls: 0, disablekb: 1, loop: 1, playlist: id,
-            playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3
-          },
-          events: {
-            onReady: function () {
-              ytReady = true;
-              if (musicWanted) { musicWanted = false; ytPlayer.playVideo(); setPlaying(true); }
-            },
-            onStateChange: function (e) { setPlaying(e.data === 1); }
-          }
-        });
-      };
+      window.onYouTubeIframeAPIReady = function () { mountYouTube(songStarted); };
       if (window.YT && window.YT.Player) window.onYouTubeIframeAPIReady();
     };
     document.head.appendChild(tag);
   }
 
-  function setPlaying(on) {
-    el.music.classList.toggle("playing", !!on);
-    el.music.classList.remove("wants");
+  function ytSrc(autoplay) {
+    var q = ["enablejsapi=1", "playsinline=1", "controls=0", "rel=0",
+      "modestbranding=1", "iv_load_policy=3", "disablekb=1", "fs=0",
+      "loop=1", "playlist=" + encodeURIComponent(ytId),
+      "autoplay=" + (autoplay ? 1 : 0)];
+    if (location.origin && location.origin !== "null") q.push("origin=" + encodeURIComponent(location.origin));
+    return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(ytId) + "?" + q.join("&");
   }
 
-  function playMusic() {
-    if (audio) {
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () { askForMusic(); });
-      return;
-    }
-    if (ytPlayer && ytReady) {
-      ytPlayer.playVideo();
-      setTimeout(function () {
-        if (!ytPlayer || !ytPlayer.getPlayerState || ytPlayer.getPlayerState() !== 1) askForMusic();
-      }, 1600);
-      return;
-    }
-    if (ytPlayer || el.music.hidden === false) {
-      // player still warming up
-      setTimeout(playMusic, 700);
-    }
+  /* the frame is ours, so it carries allow="autoplay" (Android needs it);
+     it is rebuilt inside her gesture, which is what lets iOS start the sound */
+  function mountYouTube(autoplay) {
+    if (!ytId || !el.yt) return;
+    if (ytFrame && ytFrame.parentNode) ytFrame.parentNode.removeChild(ytFrame);
+    ytPlayer = null;
+    ytReady = false;
+    ytBooted = false;
+    ytFrame = document.createElement("iframe");
+    ytFrame.id = "yt-player";
+    ytFrame.title = "song";
+    ytFrame.width = "320";
+    ytFrame.height = "180";
+    ytFrame.setAttribute("frameborder", "0");
+    ytFrame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+    ytFrame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    ytFrame.onload = function () { bootYtPlayer(); };
+    ytFrame.src = ytSrc(autoplay);
+    el.yt.appendChild(ytFrame);
   }
 
-  function askForMusic() {
-    if (el.music.hidden) return;
-    el.music.classList.add("wants");
-    el.musicText.textContent = "شغّلي الأغنية";
-  }
-
-  function toggleMusic() {
-    if (audio) {
-      if (audio.paused) { audio.play().catch(function () {}); setPlaying(true); }
-      else { audio.pause(); setPlaying(false); }
-      return;
-    }
-    if (ytPlayer && ytReady) {
-      var state = ytPlayer.getPlayerState();
-      if (state === 1) { ytPlayer.pauseVideo(); setPlaying(false); }
-      else { ytPlayer.playVideo(); setPlaying(true); }
-      return;
-    }
-    musicWanted = true;
-    el.music.classList.remove("wants");
-    el.musicText.textContent = "الأغنية";
-  }
-
-  /* prime the audio inside her first tap so the song can start at midnight */
-  function primeAudio() {
-    if (!audio) return;
-    audio.muted = true;
-    var p = audio.play();
-    if (p && p.then) {
-      p.then(function () {
-        audio.pause();
-        audio.currentTime = 0;
-        audio.muted = false;
-      }).catch(function () {
-        audio.muted = false;
+  function bootYtPlayer() {
+    if (ytBooted) return;
+    if (!window.YT || !window.YT.Player || !ytFrame) return;
+    ytBooted = true;
+    try {
+      ytPlayer = new window.YT.Player(ytFrame, {
+        events: {
+          onReady: function () {
+            ytReady = true;
+            window.__ytPlayer = ytPlayer;
+            try { ytPlayer.unMute(); ytPlayer.setVolume(100); } catch (e) {}
+            if (songStarted) { try { ytPlayer.playVideo(); } catch (e) {} }
+          },
+          onStateChange: function (e) {
+            window.__songState = e.data;
+            if (e.data === 1) songStarted = true;
+            /* if it ever stops, it goes back on by itself */
+            if (e.data === 0 && songStarted) {
+              try { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); } catch (err) {}
+            }
+          }
+        }
       });
-    } else {
-      audio.muted = false;
-    }
+    } catch (e) { ytPlayer = null; }
   }
+
+  /* kept for the taps that already existed: the gate, the tree */
+  function primeAudio() { startSong(); }
 
   /* ---------------- flow ---------------- */
 
@@ -1040,12 +1064,7 @@
   function showLetter() {
     if (!el.reveal.hidden) return;
     el.reveal.hidden = false;
-    /* the song never starts by itself: she presses play */
-    if (musicAvailable) {
-      el.music.hidden = false;
-      el.music.classList.add("wants");
-      el.musicText.textContent = "شغّلي الأغنية";
-    }
+    /* the song is already playing from her first tap; no button here */
   }
 
   /* ---------------- boot ---------------- */
@@ -1159,8 +1178,7 @@
     var resetGifts = document.querySelectorAll(".mem.pulse");
     for (var rg = 0; rg < resetGifts.length; rg++) resetGifts[rg].classList.remove("pulse");
     el.toCountdown.hidden = true;
-    el.music.hidden = true;
-    el.music.classList.remove("wants", "playing");
+    if (el.music) { el.music.hidden = true; el.music.classList.remove("wants", "playing"); }
     gateCode = "";
     el.gateWrong.hidden = true;
   }

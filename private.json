@@ -32,7 +32,40 @@
     }
   ],
   "memoryNote": "",
-  "photos": [],
+  "photos": [
+    {
+      "src": "ph1.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph2.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph3.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph4.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph5.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph6.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph7.webp",
+      "caption": ""
+    },
+    {
+      "src": "ph8.webp",
+      "caption": ""
+    }
+  ],
   "photoNote": "",
   "closing": {
     "src": "couple.jpg",

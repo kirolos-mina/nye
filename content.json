@@ -36,5 +36,12 @@
     "hint": "دوسي على الشجرة تنوّر",
     "continue": "كمّلي"
   },
-  "allowRetry": false
+  "allowRetry": false,
+  "song": {
+    "title": "مكاني الصح",
+    "artist": "تامر عاشور",
+    "youtubeId": "Pe7MPafp65U",
+    "youtubeUrl": "https://www.youtube.com/watch?v=Pe7MPafp65U",
+    "src": ""
+  }
 }
