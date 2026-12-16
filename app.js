@@ -1,0 +1,1381 @@
+/* Happy New Year — countdown that opens a letter at midnight.
+   All words, photos and the song live in content.json. */
+
+(function () {
+  "use strict";
+
+  /* public defaults only: nothing of his own words lives here, so the page
+     source stays empty until content.json + private.json are unlocked */
+  var DEFAULTS = {
+    meta: {
+      recipient: "",
+      newYear: "2027-01-01T00:00:00+02:00",
+      siteTitle: "Happy New Year"
+    },
+    gate: {
+      script1: "Type the password",
+      script2: "to open your gift",
+      open: "Open",
+      password: "",
+      passwordHash: "",
+      wrong: ""
+    },
+    questions: {
+      list: [],
+      yes: "آه",
+      no: "لا",
+      retry: "",
+      refused: ""
+    },
+    allowRetry: false,
+    tree: {
+      line1: "",
+      line2: "",
+      hint: "",
+      continue: "كمّلي"
+    },
+    memories: [],
+    memoryNote: "",
+    countdown: {
+      label: "",
+      note: "",
+      units: { days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية" }
+    },
+    reveal: {
+      script: "Happy New Year",
+      title: "",
+      body: "",
+      after: ""
+    },
+    photos: [],
+    photoNote: "",
+    song: { title: "", artist: "", youtubeId: "", youtubeUrl: "", src: "" }
+  };
+
+  var el = {
+    tree: document.getElementById("tree"),
+    gate: document.getElementById("gate"),
+    gateScript1: document.getElementById("gate-script1"),
+    gateScript2: document.getElementById("gate-script2"),
+    gateDots: document.getElementById("gate-dots"),
+    gateBtn: document.getElementById("gate-btn"),
+    gateHint: document.getElementById("gate-hint"),
+    gateWrong: document.getElementById("gate-wrong"),
+    keypad: document.getElementById("keypad"),
+    ask: document.getElementById("ask"),
+    askTitle: document.getElementById("ask-title"),
+    askList: document.getElementById("ask-list"),
+    askNext: document.getElementById("ask-next"),
+    askNote: document.getElementById("ask-note"),
+    refused: document.getElementById("refused"),
+    refusedText: document.getElementById("refused-text"),
+    treeLine1: document.getElementById("tree-line1"),
+    treeLine2: document.getElementById("tree-line2"),
+    treeHint: document.getElementById("tree-hint"),
+    treeStage: document.getElementById("tree-stage"),
+    treeSvg: document.getElementById("tree-svg"),
+    memories: document.getElementById("memories"),
+    toCountdown: document.getElementById("to-countdown"),
+    memView: document.getElementById("mem-view"),
+    memBigImg: document.getElementById("mem-big-img"),
+    memBigCap: document.getElementById("mem-big-cap"),
+    countdown: document.getElementById("countdown"),
+    cdLabel: document.getElementById("cd-label"),
+    cdNote: document.getElementById("cd-note"),
+    cdGrid: document.getElementById("cd-grid"),
+    d: document.getElementById("cd-d"),
+    h: document.getElementById("cd-h"),
+    m: document.getElementById("cd-m"),
+    s: document.getElementById("cd-s"),
+    reveal: document.getElementById("reveal"),
+    revealScript: document.getElementById("reveal-script"),
+    draft: document.getElementById("draft"),
+    title: document.getElementById("letter-title"),
+    body: document.getElementById("letter-body"),
+    after: document.getElementById("letter-after"),
+    photos: document.getElementById("photos"),
+    music: document.getElementById("music"),
+    musicText: document.getElementById("music-text"),
+    yt: document.getElementById("yt"),
+    scene: document.getElementById("scene"),
+    who: document.getElementById("who")
+  };
+
+  var cfg = DEFAULTS;
+  var endAt = 0;
+  var timer = null;
+  var revealed = false;
+  var started = false;
+  var preview = "";
+  var audio = null;
+  var ytPlayer = null;
+  var ytReady = false;
+  var musicWanted = false;
+
+  function deepMerge(base, extra) {
+    var out = {};
+    var key;
+    for (key in base) if (Object.prototype.hasOwnProperty.call(base, key)) out[key] = base[key];
+    for (key in extra) {
+      if (!Object.prototype.hasOwnProperty.call(extra, key)) continue;
+      var a = out[key];
+      var b = extra[key];
+      if (a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) {
+        out[key] = deepMerge(a, b);
+      } else if (b !== null && b !== undefined) {
+        out[key] = b;
+      }
+    }
+    return out;
+  }
+
+  function pad(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  function isPlaceholder(text) {
+    return /\[[^\]]+\]/.test(String(text || ""));
+  }
+
+  function toParagraphs(text) {
+    return String(text || "")
+      .split(/\n{1,}/)
+      .map(function (line) { return line.trim(); })
+      .filter(function (line) { return line.length > 0; });
+  }
+
+  /* ---------------- build ---------------- */
+
+  function applyContent(withPrivate) {
+    document.title = cfg.meta.siteTitle || "Happy New Year";
+
+    el.treeLine1.textContent = cfg.tree.line1 || "";
+    el.treeLine2.textContent = cfg.tree.line2 || "";
+    el.treeHint.textContent = cfg.tree.hint || "";
+    el.toCountdown.textContent = cfg.tree.continue || "كمّلي";
+
+    el.gateScript1.textContent = cfg.gate.script1 || "";
+    el.gateScript2.textContent = cfg.gate.script2 || "";
+    el.gateBtn.textContent = cfg.gate.open || "Open";
+    el.gateHint.textContent = cfg.gate.hint || "";
+    el.gateHint.hidden = !cfg.gate.hint;
+    el.askTitle.textContent = cfg.questions.title || "";
+    el.askNext.textContent = cfg.questions.next || "يلا بينا";
+    el.refusedText.textContent = cfg.questions.refused || "";
+
+    el.cdLabel.textContent = cfg.countdown.label || "";
+    el.cdNote.textContent = cfg.countdown.note || "";
+    document.getElementById("u-d").textContent = cfg.countdown.units.days;
+    document.getElementById("u-h").textContent = cfg.countdown.units.hours;
+    document.getElementById("u-m").textContent = cfg.countdown.units.minutes;
+    document.getElementById("u-s").textContent = cfg.countdown.units.seconds;
+
+    el.revealScript.textContent = cfg.reveal.script || "";
+    el.title.textContent = cfg.reveal.title || "";
+
+    el.body.innerHTML = "";
+    toParagraphs(cfg.reveal.body).forEach(function (line) {
+      var p = document.createElement("p");
+      p.textContent = line;
+      el.body.appendChild(p);
+    });
+
+    el.after.textContent = cfg.reveal.after || "";
+
+    var drafty = isPlaceholder(cfg.reveal.body) || isPlaceholder(cfg.reveal.title);
+    el.draft.hidden = !drafty || preview === "";
+
+    buildTree();
+    renderMemories();
+    renderPhotos();
+    renderWho();
+    renderClosing();
+    renderSongLink();
+    if (withPrivate) setupMusic();
+  }
+
+  function renderClosing() {
+    var closing = cfg.closing || {};
+    var box = document.getElementById("closing");
+    if (!box) return;
+    if (!closing.src || !String(closing.src).trim()) {
+      box.hidden = true;
+      return;
+    }
+    document.getElementById("closing-img").src = closing.src;
+    document.getElementById("closing-cap").textContent = closing.caption || "";
+    box.hidden = false;
+  }
+
+  function renderWho() {
+    var avatar = cfg.avatar || {};
+    var note = document.getElementById("who-note");
+    el.who.innerHTML = "";
+
+    if (avatar.src && String(avatar.src).trim()) {
+      var img = document.createElement("img");
+      img.src = avatar.src;
+      img.alt = avatar.alt || "";
+      img.decoding = "async";
+      el.who.appendChild(img);
+      if (note) note.hidden = true;
+      return;
+    }
+
+    var wrap = document.createElement("div");
+    wrap.style.cssText = "width:100%;height:100%";
+    wrap.innerHTML =
+      '<svg viewBox="0 0 100 160" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M50 90c21 0 33 16 33 40v30H17v-30c0-24 12-40 33-40Z" fill="#4a2a1c"/>' +
+      '<ellipse cx="50" cy="36" rx="27" ry="31" fill="#33190f"/>' +
+      '<rect x="43" y="74" width="14" height="20" rx="7" fill="#43261a"/>' +
+      '<ellipse cx="50" cy="50" rx="18" ry="21" fill="#43261a"/>' +
+      '<path d="M32 46c0-14 8-22 18-22s18 8 18 22c0 4-1 8-2 11 2-14-4-20-16-20s-18 6-16 20c-1-3-2-7-2-11Z" fill="#33190f"/>' +
+      '<path d="M30 48c-2 16 0 26 4 34 2-12 2-22 1-32-1-2-3-3-5-2Z" fill="#33190f"/>' +
+      '<path d="M70 48c2 16 0 26-4 34-2-12-2-22-1-32 1-2 3-3 5-2Z" fill="#33190f"/>' +
+      '</svg>';
+    el.who.appendChild(wrap);
+    if (note) {
+      note.textContent = cfg.avatarNote || "صورتها هنا";
+      note.hidden = false;
+    }
+  }
+
+  function renderPhotos() {
+    var list = (cfg.photos || []).filter(function (p) { return p && p.src; });
+    el.photos.innerHTML = "";
+
+    /* no real photos yet: the strip does not exist at all */
+    if (!list.length) {
+      el.photos.hidden = true;
+      el.photos.style.display = "none";
+      return;
+    }
+    el.photos.hidden = false;
+    el.photos.style.display = "";
+
+    list.forEach(function (photo) {
+      var fig = document.createElement("figure");
+      fig.className = "ph";
+      var img = document.createElement("img");
+      img.src = photo.src;
+      img.alt = photo.caption || "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      fig.appendChild(img);
+      if (photo.caption) {
+        var cap = document.createElement("figcaption");
+        cap.textContent = photo.caption;
+        fig.appendChild(cap);
+      }
+      el.photos.appendChild(fig);
+    });
+  }
+
+  /* ---------------- the tree ---------------- */
+
+  var NS = "http://www.w3.org/2000/svg";
+
+  function svgNode(name, attrs) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    }
+    return n;
+  }
+
+  var TIERS = [
+    { y: 44, w: 40, h: 92 },
+    { y: 110, w: 70, h: 88 },
+    { y: 172, w: 100, h: 84 },
+    { y: 230, w: 128, h: 82 },
+    { y: 284, w: 144, h: 74 }
+  ];
+
+  function buildTree() {
+    var svg = el.treeSvg;
+    if (!svg) return;
+    /* the tree is a real photo now; the svg stays empty on purpose */
+    svg.innerHTML = "";
+    svg.style.display = "none";
+  }
+
+  /* ---------------- memories on the tree ---------------- */
+
+  /* four different wrapped gifts: different wrap, ribbon, bow and size */
+  var GIFT_STYLES = [
+    { a: "#fffdf5", b: "#e6d3ac", rib: "#f0cd8c", rib2: "#b98f45", bow: "round" },
+    { a: "#c8403a", b: "#6d1013", rib: "#f3d79c", rib2: "#b98f45", bow: "loops" },
+    { a: "#f2d49a", b: "#b3853c", rib: "#a91d2b", rib2: "#6d1013", bow: "knot" },
+    { a: "#f9ece6", b: "#d3a094", rib: "#f3d79c", rib2: "#b98f45", bow: "star" }
+  ];
+
+  function giftMarkup(i) {
+    var g = GIFT_STYLES[i % GIFT_STYLES.length];
+    var id = "g" + i;
+    var bow = "";
+    if (g.bow === "round") {
+      bow = '<circle cx="50" cy="30" r="9" fill="url(#' + id + 'r)"/>' +
+            '<circle cx="47" cy="27" r="3" fill="#fff" opacity="0.55"/>';
+    } else if (g.bow === "loops") {
+      bow = '<path d="M50 32c-13-5-21-12-19-19 2-6 10-6 15 0 5 5 7 12 4 19Z" fill="url(#' + id + 'r)"/>' +
+            '<path d="M50 32c13-5 21-12 19-19-2-6-10-6-15 0-5 5-7 12-4 19Z" fill="url(#' + id + 'r)"/>' +
+            '<circle cx="50" cy="31" r="5.5" fill="#ffe9bd"/>';
+    } else if (g.bow === "knot") {
+      bow = '<path d="M50 32c-7-8-3-14 2-14s7 7 3 14" fill="url(#' + id + 'r)"/>' +
+            '<path d="M50 32c7-8 3-14-2-14s-7 7-3 14" fill="url(#' + id + 'r)"/>' +
+            '<circle cx="50" cy="31" r="3.4" fill="url(#' + id + 'r)"/>';
+    } else {
+      bow = '<path d="M50 24l3.2 6.6 7.3 1-5.3 5 1.3 7.2L50 40.4 43.5 44l1.3-7.2-5.3-5 7.3-1Z" fill="url(#' + id + 'r)"/>';
+    }
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+        '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + g.a + '"/><stop offset="1" stop-color="' + g.b + '"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + g.rib + '"/><stop offset="1" stop-color="' + g.rib2 + '"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<ellipse cx="50" cy="92" rx="34" ry="5" fill="#0b0406" opacity="0.35"/>' +
+      '<rect x="14" y="36" width="72" height="54" rx="3" fill="url(#' + id + 'w)"/>' +
+      '<rect x="10" y="28" width="80" height="14" rx="3" fill="url(#' + id + 'w)"/>' +
+      '<rect x="10" y="28" width="80" height="14" rx="3" fill="#000" opacity="0.12"/>' +
+      '<rect x="44" y="28" width="12" height="62" fill="url(#' + id + 'r)"/>' +
+      '<rect x="10" y="42" width="80" height="9" fill="url(#' + id + 'r)" opacity="0.95"/>' +
+      '<rect x="10" y="28" width="80" height="14" rx="3" fill="none" stroke="#000" stroke-width="0.8" opacity="0.18"/>' +
+      bow +
+      '</svg>';
+  }
+
+  var giftCount = 0;
+  var giftsOpened = 0;
+  var giftSeen = {};
+
+  function renderMemories() {
+    var box = el.memories;
+    if (!box) return;
+    box.innerHTML = "";
+
+    var list = (cfg.memories || []).slice(0, 4);
+    giftCount = list.length;
+    list.forEach(function (mem, i) {
+      if (!mem) return;
+
+      var fig = document.createElement("figure");
+      fig.className = "mem mem-" + (i + 1);
+      fig.style.animationDelay = (0.15 + i * 0.18).toFixed(2) + "s";
+      fig.innerHTML = '<span class="peg"></span>' + giftMarkup(i);
+
+      fig.addEventListener("click", function (e) {
+        e.stopPropagation();
+        openMemory(mem, i);
+      });
+
+      box.appendChild(fig);
+    });
+  }
+
+  function openMemory(mem, index) {
+    if (!el.memView) return;
+    if (typeof index === "number" && !giftSeen[index]) {
+      giftSeen[index] = true;
+      giftsOpened += 1;
+      var pulses = document.querySelectorAll(".mem.pulse");
+      for (var q = 0; q < pulses.length; q++) pulses[q].classList.remove("pulse");
+    }
+    var src = mem.src && String(mem.src).trim();
+    if (src) {
+      el.memBigImg.src = src;
+      el.memBigImg.alt = mem.caption || "";
+      el.memBigImg.hidden = false;
+    } else {
+      el.memBigImg.hidden = true;
+      el.memBigImg.removeAttribute("src");
+    }
+    el.memBigCap.textContent = mem.message || mem.caption || cfg.memoryNote || "";
+    el.memView.hidden = false;
+    requestAnimationFrame(function () { el.memView.classList.add("open"); });
+  }
+
+  function giftsLeftLine() {
+    var left = giftCount - giftsOpened;
+    if (left <= 0) return "فتحتي كل الهدايا \u{1F90D}";
+    if (left === 1) return "فاضلة هدية واحدة، افتحيها";
+    if (left === 2) return "فاضل هديتين، افتحيهم";
+    return "فاضل " + left + " هدايا، افتحيهم";
+  }
+
+  function closeMemory() {
+    if (!el.memView || el.memView.hidden) return;
+    el.memView.classList.remove("open");
+    el.memView.hidden = true;
+    if (el.treeHint && lit) {
+      el.treeHint.textContent = giftsLeftLine();
+      el.treeHint.classList.add("is-quiet");
+    }
+  }
+
+  /* ---------------- music ---------------- */
+
+  var musicAvailable = false;
+
+  function setupMusic() {
+    var song = cfg.song || {};
+    var hasAudio = !!(song.src && String(song.src).trim());
+    var hasYt = !!(song.youtubeId && String(song.youtubeId).trim());
+
+    if (song.title) {
+      el.musicText.textContent = song.title;
+    } else if (song.artist) {
+      el.musicText.textContent = song.artist;
+    } else {
+      el.musicText.textContent = "الأغنية";
+    }
+
+    /* never hosted here: the song is the official upload, played from YouTube */
+    if (hasYt) {
+      musicAvailable = true;
+      el.music.hidden = true;
+      el.music.addEventListener("click", toggleMusic);
+      loadYouTube(song.youtubeId);
+      return;
+    }
+
+    if (hasAudio) {
+      musicAvailable = true;
+      audio = new Audio();
+      audio.src = song.src;
+      audio.loop = true;
+      audio.preload = "none";
+      el.music.hidden = true;
+      el.music.addEventListener("click", toggleMusic);
+    }
+  }
+
+  /* a plain link, in case the embed is blocked */
+  function renderSongLink() {
+    var box = document.getElementById("yt-link");
+    if (!box) return;
+    var url = String((cfg.song && cfg.song.youtubeUrl) || "").trim();
+    box.innerHTML = "";
+    if (!url) { box.hidden = true; return; }
+    var a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = "لو الأغنية مش شغالة، افتحيها من هنا";
+    box.appendChild(a);
+    box.hidden = false;
+  }
+
+  function loadYouTube(id) {
+    var tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.onload = function () {
+      window.onYouTubeIframeAPIReady = function () {
+        ytPlayer = new window.YT.Player(el.yt, {
+          videoId: id,
+          host: "https://www.youtube-nocookie.com",
+          playerVars: {
+            autoplay: 0, controls: 0, disablekb: 1, loop: 1, playlist: id,
+            playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3
+          },
+          events: {
+            onReady: function () {
+              ytReady = true;
+              if (musicWanted) { musicWanted = false; ytPlayer.playVideo(); setPlaying(true); }
+            },
+            onStateChange: function (e) { setPlaying(e.data === 1); }
+          }
+        });
+      };
+      if (window.YT && window.YT.Player) window.onYouTubeIframeAPIReady();
+    };
+    document.head.appendChild(tag);
+  }
+
+  function setPlaying(on) {
+    el.music.classList.toggle("playing", !!on);
+    el.music.classList.remove("wants");
+  }
+
+  function playMusic() {
+    if (audio) {
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { askForMusic(); });
+      return;
+    }
+    if (ytPlayer && ytReady) {
+      ytPlayer.playVideo();
+      setTimeout(function () {
+        if (!ytPlayer || !ytPlayer.getPlayerState || ytPlayer.getPlayerState() !== 1) askForMusic();
+      }, 1600);
+      return;
+    }
+    if (ytPlayer || el.music.hidden === false) {
+      // player still warming up
+      setTimeout(playMusic, 700);
+    }
+  }
+
+  function askForMusic() {
+    if (el.music.hidden) return;
+    el.music.classList.add("wants");
+    el.musicText.textContent = "شغّلي الأغنية";
+  }
+
+  function toggleMusic() {
+    if (audio) {
+      if (audio.paused) { audio.play().catch(function () {}); setPlaying(true); }
+      else { audio.pause(); setPlaying(false); }
+      return;
+    }
+    if (ytPlayer && ytReady) {
+      var state = ytPlayer.getPlayerState();
+      if (state === 1) { ytPlayer.pauseVideo(); setPlaying(false); }
+      else { ytPlayer.playVideo(); setPlaying(true); }
+      return;
+    }
+    musicWanted = true;
+    el.music.classList.remove("wants");
+    el.musicText.textContent = "الأغنية";
+  }
+
+  /* prime the audio inside her first tap so the song can start at midnight */
+  function primeAudio() {
+    if (!audio) return;
+    audio.muted = true;
+    var p = audio.play();
+    if (p && p.then) {
+      p.then(function () {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      }).catch(function () {
+        audio.muted = false;
+      });
+    } else {
+      audio.muted = false;
+    }
+  }
+
+  /* ---------------- flow ---------------- */
+
+  var SCREENS = ["gate", "ask", "refused", "tree", "countdown", "reveal"];
+
+  function show(section) {
+    SCREENS.forEach(function (key) {
+      var node = el[key];
+      if (node) node.hidden = node !== section;
+    });
+  }
+
+  /* ---------------- the gate and the two questions ---------------- */
+
+  var answers = [];
+
+  function gatePassword() {
+    return String((cfg.gate && cfg.gate.password) || "").trim();
+  }
+
+  /* ---- the code is checked against a hash, so it is not printed in the page ---- */
+
+  function sha256Hex(text) {
+    function rrot(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var msg = unescape(encodeURIComponent(String(text)));
+    var bytes = [];
+    var i;
+    for (i = 0; i < msg.length; i++) bytes.push(msg.charCodeAt(i) & 255);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    bytes.push(0, 0, 0, 0);
+    bytes.push((bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+
+    var w = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      for (i = 0; i < 16; i++) {
+        w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+      }
+      for (i = 16; i < 64; i++) {
+        var s0 = rrot(w[i - 15], 7) ^ rrot(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rrot(w[i - 2], 17) ^ rrot(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        var S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) {
+      return ("00000000" + (x >>> 0).toString(16)).slice(-8);
+    }).join("");
+  }
+
+  function gateHash() {
+    return String((cfg.gate && cfg.gate.passwordHash) || "").trim().toLowerCase();
+  }
+
+  function gateMatches(code) {
+    var h = gateHash();
+    if (h) return sha256Hex(code) === h;
+    var plain = gatePassword();
+    return !!plain && code === plain;
+  }
+
+  function gateLocked() {
+    return !!(gateHash() || gatePassword());
+  }
+
+  var gateCode = "";
+
+  function showGate() {
+    show(el.gate);
+    gateCode = "";
+    paintDots();
+    el.gateWrong.hidden = true;
+    el.gate.classList.remove("shake", "opened");
+  }
+
+  function paintDots() {
+    var want = gatePassword();
+    var slots = Math.max(want.length || 4, gateCode.length || 4);
+    var html = "";
+    for (var i = 0; i < slots; i++) {
+      html += '<span class="dot' + (i < gateCode.length ? " on" : "") + '"></span>';
+    }
+    el.gateDots.innerHTML = html;
+  }
+
+  function typeDigit(d) {
+    var want = gatePassword();
+    if (gateCode.length >= Math.max(want.length, 4)) return;
+    gateCode += d;
+    el.gateWrong.hidden = true;
+    paintDots();
+  }
+
+  function backDigit() {
+    gateCode = gateCode.slice(0, -1);
+    paintDots();
+  }
+
+  function checkGate() {
+    if (!gateLocked()) return;
+    if (gateMatches(gateCode)) {
+      primeAudio();
+      el.gate.classList.add("opened");
+      /* her words, the questions and the memories are only fetched now */
+      loadPrivate().then(function () {
+        setTimeout(startQuestions, 320);
+      });
+      return;
+    }
+    el.gateWrong.textContent = cfg.gate.wrong || "";
+    el.gateWrong.hidden = false;
+    gateCode = "";
+    paintDots();
+    el.gate.classList.remove("shake");
+    requestAnimationFrame(function () { el.gate.classList.add("shake"); });
+  }
+
+  function buildKeypad() {
+    if (!el.keypad) return;
+    el.keypad.innerHTML = "";
+    var keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
+    keys.forEach(function (k) {
+      if (k === "") {
+        el.keypad.appendChild(document.createElement("span"));
+        return;
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "key" + (k === "del" ? " del" : "");
+      if (k === "del") btn.innerHTML = "&#9003;";
+      else btn.textContent = k;
+      btn.addEventListener("click", function () {
+        if (k === "del") backDigit();
+        else typeDigit(k);
+      });
+      el.keypad.appendChild(btn);
+    });
+  }
+
+  function startQuestions() {
+    buildQuestions();
+    show(el.ask);
+  }
+
+  function buildQuestions() {
+    var list = cfg.questions.list || [];
+    answers = list.map(function () { return null; });
+    el.askList.innerHTML = "";
+    el.askNote.hidden = true;
+
+    list.forEach(function (q, i) {
+      var block = document.createElement("div");
+      block.className = "ask-q";
+      block.setAttribute("data-i", String(i));
+
+      var text = document.createElement("p");
+      text.className = "ask-text";
+      text.textContent = q.text || "";
+      block.appendChild(text);
+
+      var row = document.createElement("div");
+      row.className = "ask-btns";
+
+      [["yes", cfg.questions.yes || "آه"], ["no", cfg.questions.no || "لا"]].forEach(function (pair) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ask-btn " + pair[0];
+        btn.textContent = pair[1];
+        btn.addEventListener("click", function () { setAnswer(i, pair[0], row); });
+        row.appendChild(btn);
+      });
+
+      block.appendChild(row);
+      el.askList.appendChild(block);
+    });
+
+    refreshNext();
+  }
+
+  function setAnswer(i, value, row) {
+    answers[i] = value;
+    var btns = row.querySelectorAll(".ask-btn");
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].classList.toggle("sel", btns[k].classList.contains(value));
+    }
+    el.askNote.hidden = true;
+    refreshNext();
+  }
+
+  function refreshNext() {
+    var ready = answers.length > 0 && answers.every(function (a) { return a !== null; });
+    el.askNext.disabled = !ready;
+    el.askNext.classList.toggle("ready", ready);
+  }
+
+  function nextQuestions() {
+    var ready = answers.length > 0 && answers.every(function (a) { return a !== null; });
+    if (!ready) return;
+
+    var allYes = answers.every(function (a) { return a === "yes"; });
+    if (allYes) {
+      celebrate();
+      setTimeout(showTree, 1500);
+      return;
+    }
+
+    if (cfg.allowRetry) {
+      el.askNote.textContent = cfg.questions.retry || "";
+      el.askNote.hidden = false;
+      answers = answers.map(function () { return null; });
+      var sels = el.askList.querySelectorAll(".ask-btn.sel");
+      for (var k = 0; k < sels.length; k++) sels[k].classList.remove("sel");
+      refreshNext();
+      return;
+    }
+
+    show(el.refused);
+  }
+
+  /* ---------------- confetti, light enough for a mid-range phone ---------------- */
+
+  function celebrate() {
+    var canvas = document.getElementById("confetti");
+    if (!canvas) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    var ctx = canvas.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.hidden = false;
+
+    var COLORS = ["#e9cf9a", "#c9a25a", "#b3222f", "#f6e6c4", "#8e1b2a", "#f3d99a"];
+    var PER_SIDE = 28;
+    var pieces = [];
+    var i;
+    var rnd = function (a, b) { return a + Math.random() * (b - a); };
+
+    function add(x, y, vx, vy) {
+      pieces.push({
+        x: x, y: y, vx: vx, vy: vy,
+        size: rnd(4, 8),
+        rot: rnd(0, Math.PI * 2),
+        vr: rnd(-0.16, 0.16),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        round: Math.random() < 0.28
+      });
+    }
+
+    for (i = 0; i < PER_SIDE; i++) {
+      add(-12, rnd(0, h * 0.9), rnd(3.4, 8.4), rnd(-2.6, 2.8));
+      add(w + 12, rnd(0, h * 0.9), rnd(-8.4, -3.4), rnd(-2.6, 2.8));
+      add(rnd(0, w), -12, rnd(-1.8, 1.8), rnd(2.8, 6));
+      add(rnd(0, w), h + 12, rnd(-1.8, 1.8), rnd(-8, -4.4));
+    }
+
+    /* streamers: longer, thinner strips that tumble slower */
+    for (i = 0; i < 26; i++) {
+      var side = i % 4;
+      var sx = side === 0 ? -14 : side === 1 ? w + 14 : rnd(0, w);
+      var sy = side === 2 ? -14 : side === 3 ? h + 14 : rnd(0, h);
+      pieces.push({
+        x: sx, y: sy,
+        vx: side === 0 ? rnd(4, 8) : side === 1 ? rnd(-8, -4) : rnd(-1.4, 1.4),
+        vy: side === 2 ? rnd(3, 5.4) : side === 3 ? rnd(-7.4, -4.6) : rnd(-2.4, 2.4),
+        size: rnd(11, 17),
+        rot: rnd(0, Math.PI * 2),
+        vr: rnd(-0.2, 0.2),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        streamer: true
+      });
+    }
+
+    var start = 0;
+
+    function frame(t) {
+      if (!start) start = t;
+      var elapsed = t - start;
+      ctx.clearRect(0, 0, w, h);
+
+      for (var k = 0; k < pieces.length; k++) {
+        var p = pieces[k];
+        p.vy += 0.14;
+        p.vx *= 0.995;
+        p.vy *= 0.995;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+
+        var fade = elapsed > 2400 ? Math.max(0, 1 - (elapsed - 2400) / 800) : 1;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        if (p.streamer) {
+          ctx.fillRect(-1.6, -p.size / 2, 3.2, p.size);
+        } else if (p.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        }
+        ctx.restore();
+      }
+
+      if (elapsed < 3300) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        canvas.hidden = true;
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function showTree() {
+    show(el.tree);
+    document.body.classList.add("is-tree");
+  }
+
+  var lit = false;
+
+  /* her first tap: the tree lights up, the memories come out, audio is unlocked */
+  function lightTree() {
+    if (lit) return;
+    lit = true;
+    primeAudio();
+    el.tree.classList.add("is-lit");
+    setTimeout(function () {
+      el.treeHint.classList.remove("gone", "is-quiet");
+      el.treeHint.classList.add("is-gifts");
+      el.treeHint.textContent = (cfg.tree && cfg.tree.giftHint) || "افتحي الهدايا، كل واحدة فيها رسالة";
+      var gifts = document.querySelectorAll(".mem");
+      for (var i = 0; i < gifts.length; i++) gifts[i].classList.add("pulse");
+    }, 900);
+    setTimeout(function () { el.toCountdown.hidden = false; }, 1100);
+  }
+
+  /* before midnight the page is nothing but this clock */
+  function startCountdown() {
+    started = true;
+    document.body.classList.remove("is-tree", "is-reveal", "is-scene");
+    document.body.classList.add("is-countdown");
+    el.tree.hidden = true;
+    el.scene.hidden = true;
+    show(el.countdown);
+    tick();
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, 1000);
+  }
+
+  function tick() {
+    var now = Date.now();
+    var left = endAt - now;
+
+    if (left <= 0) {
+      if (preview === "countdown") {
+        paint(0);
+        return;
+      }
+      if (timer) clearInterval(timer);
+      timer = null;
+      paint(0);
+      afterMidnight();
+      return;
+    }
+
+    paint(left);
+
+    if (left <= 10000) el.countdown.classList.add("final");
+    else el.countdown.classList.remove("final");
+  }
+
+  function paint(left) {
+    var total = Math.floor(left / 1000);
+    var days = Math.floor(total / 86400);
+    var hours = Math.floor((total % 86400) / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var seconds = total % 60;
+
+    el.d.textContent = pad(days);
+    el.h.textContent = pad(hours);
+    el.m.textContent = pad(minutes);
+    el.s.textContent = pad(seconds);
+  }
+
+  var sceneTimers = [];
+  var scenePlaying = false;
+
+  function later(fn, ms) {
+    sceneTimers.push(setTimeout(fn, ms));
+  }
+
+  function clearSceneTimers() {
+    sceneTimers.forEach(clearTimeout);
+    sceneTimers = [];
+  }
+
+  function openLetter() {
+    if (revealed) return;
+    revealed = true;
+    if (timer) clearInterval(timer);
+    document.body.classList.remove("is-tree", "is-countdown");
+    document.body.classList.add("is-reveal");
+    el.tree.hidden = true;
+    el.countdown.hidden = true;
+    if (window.__skyBurst) window.__skyBurst();
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !el.scene) {
+      showLetter();
+      return;
+    }
+    playScene();
+  }
+
+  function playScene() {
+    scenePlaying = true;
+    el.scene.hidden = false;
+    document.body.classList.add("is-scene");
+    el.scene.addEventListener("click", skipScene);
+    requestAnimationFrame(function () { el.scene.classList.add("playing"); });
+
+    later(function () { el.scene.classList.add("arrived"); }, 1550);
+    later(function () { el.scene.classList.add("knocking"); }, 1900);
+    later(function () { el.scene.classList.remove("knocking"); }, 3150);
+    later(function () { el.scene.classList.add("open"); }, 3100);
+    later(function () { el.scene.classList.add("handoff"); }, 3500);
+    later(showLetter, 5750);
+    later(function () { el.scene.classList.add("leaving"); }, 5500);
+    later(function () {
+      el.scene.hidden = true;
+      scenePlaying = false;
+      document.body.classList.remove("is-scene");
+    }, 6500);
+  }
+
+  function skipScene() {
+    if (!scenePlaying) return;
+    scenePlaying = false;
+    clearSceneTimers();
+    el.scene.hidden = true;
+    document.body.classList.remove("is-scene");
+    showLetter();
+  }
+
+  function showLetter() {
+    if (!el.reveal.hidden) return;
+    el.reveal.hidden = false;
+    /* the song never starts by itself: she presses play */
+    if (musicAvailable) {
+      el.music.hidden = false;
+      el.music.classList.add("wants");
+      el.musicText.textContent = "شغّلي الأغنية";
+    }
+  }
+
+  /* ---------------- boot ---------------- */
+
+  function boot() {
+    applyContent(false);
+    endAt = new Date(cfg.meta.newYear).getTime();
+    if (isNaN(endAt)) endAt = new Date("2027-01-01T00:00:00+02:00").getTime();
+
+    el.tree.addEventListener("click", lightTree);
+    el.toCountdown.addEventListener("click", function (e) {
+      e.stopPropagation();
+      openLetter();
+    });
+    if (el.memView) el.memView.addEventListener("click", closeMemory);
+    buildKeypad();
+    el.gateBtn.addEventListener("click", checkGate);
+    document.addEventListener("keydown", function (e) {
+      if (el.gate.hidden) return;
+      if (/^[0-9]$/.test(e.key)) typeDigit(e.key);
+      else if (e.key === "Backspace") backDigit();
+      else if (e.key === "Enter") checkGate();
+    });
+    el.askNext.addEventListener("click", nextQuestions);
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || el.ask.hidden === false) return;
+      if (el.tree.hidden === false && !lit) lightTree();
+    });
+
+    /* the preview is his own walk-through: the clock never blocks it */
+    if (preview) {
+      document.body.classList.add("is-preview");
+      buildPreviewBar();
+      routeStep(preview, true);
+      return;
+    }
+
+    if (Date.now() >= endAt) { afterMidnight(); return; }
+    startCountdown();
+  }
+
+  /* ---------------- the preview bar: six steps, one page, no reload ---------------- */
+
+  var STEPS = [
+    { key: "countdown", name: "العد التنازلي" },
+    { key: "gate", name: "صندوق الهدية والكود" },
+    { key: "ask", name: "السؤالين" },
+    { key: "tree", name: "الشجرة (مطفية)" },
+    { key: "lit", name: "الشجرة (منوّرة)" },
+    { key: "1", name: "سانتا والباب والرسالة" }
+  ];
+  var stepAt = 0;
+  var barEls = null;
+
+  function stepIndex(key) {
+    for (var i = 0; i < STEPS.length; i++) if (STEPS[i].key === key) return i;
+    return 0;
+  }
+
+  function buildPreviewBar() {
+    var bar = document.createElement("div");
+    bar.className = "pbar";
+    bar.innerHTML =
+      '<span class="pbar-tag">تجريبي</span>' +
+      '<span class="pbar-name" id="pbar-name"></span>' +
+      '<span class="pbar-count" id="pbar-count"></span>' +
+      '<button type="button" class="pbar-btn" id="pbar-prev">رجوع</button>' +
+      '<button type="button" class="pbar-btn next" id="pbar-next">التالي</button>';
+    document.body.appendChild(bar);
+    barEls = {
+      bar: bar,
+      name: document.getElementById("pbar-name"),
+      count: document.getElementById("pbar-count"),
+      prev: document.getElementById("pbar-prev"),
+      next: document.getElementById("pbar-next")
+    };
+    barEls.prev.addEventListener("click", function () { goStep(-1); });
+    barEls.next.addEventListener("click", function () { goStep(1); });
+  }
+
+  function paintPreviewBar() {
+    if (!barEls) return;
+    var step = STEPS[stepAt];
+    barEls.name.textContent = step.name;
+    barEls.count.textContent = (stepAt + 1) + " / " + STEPS.length;
+    barEls.prev.disabled = stepAt === 0;
+    barEls.next.disabled = stepAt === STEPS.length - 1;
+  }
+
+  function goStep(delta) {
+    var to = stepAt + delta;
+    if (to < 0 || to >= STEPS.length) return;
+    routeStep(STEPS[to].key);
+  }
+
+  /* wipe every screen and every one-shot flag, so a step can be walked again */
+  function resetFlow() {
+    clearSceneTimers();
+    scenePlaying = false;
+    revealed = false;
+    lit = false;
+    started = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    if (el.scene) { el.scene.hidden = true; el.scene.className = "scene"; }
+    document.body.classList.remove("is-scene", "is-reveal", "is-countdown", "is-tree");
+    el.tree.classList.remove("is-lit");
+    el.treeHint.classList.remove("gone", "is-gifts", "is-quiet");
+    el.treeHint.textContent = cfg.tree.hint || "";
+    giftsOpened = 0;
+    giftSeen = {};
+    var resetGifts = document.querySelectorAll(".mem.pulse");
+    for (var rg = 0; rg < resetGifts.length; rg++) resetGifts[rg].classList.remove("pulse");
+    el.toCountdown.hidden = true;
+    el.music.hidden = true;
+    el.music.classList.remove("wants", "playing");
+    gateCode = "";
+    el.gateWrong.hidden = true;
+  }
+
+  function routeStep(key, first) {
+    stepAt = stepIndex(key);
+    paintPreviewBar();
+    if (!first) resetFlow();
+    loadPrivate().then(function () {
+      if (key === "countdown") { startCountdown(); return; }
+      if (key === "gate") { showGate(); return; }
+      if (key === "ask") { startQuestions(); return; }
+      if (key === "tree") { showTree(); return; }
+      if (key === "lit") { showTree(); lightTree(); return; }
+      resetFlow();
+      openLetter();
+    });
+  }
+
+  /* midnight: the clock is done, the gift box comes next */
+  function afterMidnight() {
+    /* the gift box comes first; her words are only fetched once the code lands */
+    if (gateLocked()) { showGate(); return; }
+    loadPrivate().then(function () { startQuestions(); });
+  }
+
+  var privatePromise = null;
+
+  function loadPrivate() {
+    if (privatePromise) return privatePromise;
+    privatePromise = fetch("private.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data) cfg = deepMerge(cfg, data);
+        applyContent(true);
+        return cfg;
+      })
+      .catch(function () { return cfg; });
+    return privatePromise;
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  preview = params.get("preview") || "";
+
+  fetch("content.json", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) {
+      if (data) cfg = deepMerge(DEFAULTS, data);
+      boot();
+    })
+    .catch(function () { boot(); });
+
+  /* ---------------- night sky ---------------- */
+
+  (function sky() {
+    var canvas = document.getElementById("sky");
+    var ctx = canvas.getContext("2d");
+    var stars = [];
+    var shots = [];
+    var flakes = [];
+    var burstUntil = 0;
+    var w = 0;
+    var h = 0;
+    var dpr = 1;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      build();
+    }
+
+    function build() {
+      var count = Math.round(Math.min(190, (w * h) / 2600));
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.25 + 0.35,
+          a: Math.random() * 0.55 + 0.2,
+          tw: Math.random() * Math.PI * 2,
+          tws: 0.4 + Math.random() * 1.1,
+          vy: 0.008 + Math.random() * 0.022,
+          gold: Math.random() < 0.16
+        });
+      }
+
+      var snowCount = Math.round(Math.min(80, (w * h) / 7000));
+      flakes = [];
+      for (var j = 0; j < snowCount; j++) {
+        flakes.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 0.7 + Math.random() * 1.5,
+          vy: 0.18 + Math.random() * 0.45,
+          ph: Math.random() * Math.PI * 2,
+          amp: 0.15 + Math.random() * 0.5,
+          a: 0.25 + Math.random() * 0.45,
+          gold: Math.random() < 0.5
+        });
+      }
+    }
+
+    var sprites = {};
+
+    function makeStar(col, glow) {
+      var size = 40;
+      var c = document.createElement("canvas");
+      c.width = c.height = size;
+      var g = c.getContext("2d");
+      var rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      rg.addColorStop(0, glow);
+      rg.addColorStop(0.35, glow.replace(/[\d.]+\)$/, "0.35)"));
+      rg.addColorStop(1, glow.replace(/[\d.]+\)$/, "0)"));
+      g.fillStyle = rg;
+      g.fillRect(0, 0, size, size);
+      g.fillStyle = col;
+      g.beginPath();
+      var r = size * 0.34;
+      g.moveTo(size / 2, size / 2 - r);
+      g.quadraticCurveTo(size / 2 + r * 0.16, size / 2 - r * 0.16, size / 2 + r, size / 2);
+      g.quadraticCurveTo(size / 2 + r * 0.16, size / 2 + r * 0.16, size / 2, size / 2 + r);
+      g.quadraticCurveTo(size / 2 - r * 0.16, size / 2 + r * 0.16, size / 2 - r, size / 2);
+      g.quadraticCurveTo(size / 2 - r * 0.16, size / 2 - r * 0.16, size / 2, size / 2 - r);
+      g.fill();
+      return c;
+    }
+
+    function shooting() {
+      var fromLeft = Math.random() < 0.5;
+      shots.push({
+        x: fromLeft ? -40 : w + 40,
+        y: Math.random() * h * 0.42,
+        vx: (fromLeft ? 1 : -1) * (2.9 + Math.random() * 1.6),
+        vy: 1.2 + Math.random() * 1.0,
+        life: 0,
+        max: 62 + Math.random() * 26
+      });
+    }
+
+    function frame(t) {
+      ctx.clearRect(0, 0, w, h);
+
+      if (!sprites.gold) {
+        sprites.gold = makeStar("rgba(255,240,205,1)", "rgba(255,208,140,0.85)");
+        sprites.white = makeStar("rgba(255,255,255,1)", "rgba(226,238,255,0.85)");
+      }
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        s.tw += 0.014 * s.tws;
+        s.y -= s.vy;
+        if (s.y < -14) { s.y = h + 14; s.x = Math.random() * w; }
+        var alpha = s.a * (0.55 + 0.45 * Math.sin(s.tw));
+        var size = (5.5 + s.r * 11) * (0.85 + 0.25 * Math.sin(s.tw * 1.3));
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.drawImage(s.gold ? sprites.gold : sprites.white, s.x - size / 2, s.y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+
+      for (var j = shots.length - 1; j >= 0; j--) {
+        var sh = shots[j];
+        sh.life++;
+        sh.x += sh.vx;
+        sh.y += sh.vy;
+        var fade = Math.sin((sh.life / sh.max) * Math.PI);
+        var grad = ctx.createLinearGradient(sh.x, sh.y, sh.x - sh.vx * 15, sh.y - sh.vy * 22);
+        grad.addColorStop(0, "rgba(255,246,225," + (0.85 * fade).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(255,246,225,0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sh.x, sh.y);
+        ctx.lineTo(sh.x - sh.vx * 15, sh.y - sh.vy * 22);
+        ctx.stroke();
+        if (sh.life > sh.max) shots.splice(j, 1);
+      }
+
+      if (Date.now() < burstUntil) {
+        if (shots.length < 5 && Math.random() < 0.055) shooting();
+      } else if (Math.random() < 0.0045) {
+        shooting();
+      }
+
+      for (var k = 0; k < flakes.length; k++) {
+        var f = flakes[k];
+        f.ph += 0.008;
+        f.y += f.vy;
+        f.x += Math.sin(f.ph) * f.amp;
+        if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+        var sprite = f.gold ? sprites.gold : sprites.white;
+        if (!sprite) continue;
+        var size = 9 + f.r * 7;
+        var tw = 0.68 + 0.32 * Math.sin(f.ph * 2.4);
+        ctx.globalAlpha = Math.min(1, f.a * 1.5 * tw);
+        ctx.drawImage(sprite, f.x - size / 2, f.y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(frame);
+    }
+
+    window.__skyBurst = function () {
+      burstUntil = Date.now() + 2200;
+      for (var i = 0; i < 5; i++) setTimeout(shooting, i * 150);
+    };
+
+    sprites.gold = makeStar("rgba(255,236,190,1)", "rgba(255,214,150,0.85)");
+    sprites.white = makeStar("rgba(255,253,248,1)", "rgba(255,248,235,0.8)");
+
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(frame);
+  })();
+})();
