@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0711">
+<meta name="robots" content="noindex, nofollow">
+<title>سكراتش كارد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #e2be7b;
+    --gold-soft: rgba(233, 207, 154, 0.75);
+    --gold-line: rgba(233, 207, 154, 0.22);
+    --ink: #fdf1d6;
+    --arabic: "Amiri", "Times New Roman", serif;
+    --ui: "Tajawal", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background:
+      radial-gradient(58% 34% at 50% 6%, rgba(255, 226, 178, 0.16), rgba(255, 200, 140, 0) 70%),
+      radial-gradient(70% 46% at 50% 92%, rgba(255, 148, 96, 0.13), rgba(255, 140, 90, 0) 72%),
+      radial-gradient(120% 88% at 50% 4%, #6a141d 0%, #4d0d14 38%, #2c060b 74%, #1b0407 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--ui);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  main {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 26px 20px calc(26px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- the code ---------- */
+  .gate { display: flex; flex-direction: column; align-items: center; }
+  .gate[hidden] { display: none; }
+  .gate-script {
+    margin: 0 0 6px;
+    font-family: "Aref Ruqaa", serif;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--gold-soft);
+  }
+  .dots { display: flex; gap: 14px; margin: 16px 0 26px; }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 1px solid var(--gold-line);
+    background: rgba(255, 255, 255, 0.04);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .dot.on { background: var(--gold); transform: scale(1.12); }
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 72px);
+    gap: 12px;
+  }
+  .key {
+    height: 58px;
+    border-radius: 16px;
+    border: 1px solid var(--gold-line);
+    background: rgba(12, 8, 14, 0.45);
+    color: var(--ink);
+    font-family: var(--ui);
+    font-size: 21px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.2s ease;
+  }
+  .key:active { transform: scale(0.96); background: rgba(233, 207, 154, 0.14); }
+  .key.ghost { color: var(--gold-soft); font-size: 17px; }
+  .wrong {
+    margin: 16px 0 0;
+    font-size: 13.5px;
+    color: #ffd9d9;
+    min-height: 18px;
+  }
+
+  /* ---------- the card ---------- */
+  .card { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .card[hidden] { display: none; }
+  .frame {
+    position: relative;
+    width: min(88vw, 380px);
+    aspect-ratio: 4 / 5;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #12060a;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--gold-line);
+    touch-action: none;
+  }
+  .frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .foil {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+    transition: opacity 0.7s ease;
+  }
+  .foil.gone { opacity: 0; pointer-events: none; }
+  .line {
+    margin: 22px 0 0;
+    font-family: var(--arabic);
+    font-size: 20px;
+    line-height: 1.7;
+    text-align: center;
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .line.show { opacity: 1; transform: none; }
+  .hint {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    color: rgba(253, 241, 214, 0.55);
+    transition: opacity 0.5s ease;
+  }
+  .hint.gone { opacity: 0; }
+</style>
+</head>
+<body>
+<main>
+  <section class="gate" id="gate">
+    <p class="gate-script">Type the password</p>
+    <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    <div class="pad" id="pad">
+      <button class="key" type="button" data-k="1">1</button>
+      <button class="key" type="button" data-k="2">2</button>
+      <button class="key" type="button" data-k="3">3</button>
+      <button class="key" type="button" data-k="4">4</button>
+      <button class="key" type="button" data-k="5">5</button>
+      <button class="key" type="button" data-k="6">6</button>
+      <button class="key" type="button" data-k="7">7</button>
+      <button class="key" type="button" data-k="8">8</button>
+      <button class="key" type="button" data-k="9">9</button>
+      <button class="key ghost" type="button" data-k="del">⌫</button>
+      <button class="key" type="button" data-k="0">0</button>
+      <button class="key ghost" type="button" data-k="ok">فتح</button>
+    </div>
+    <p class="wrong" id="wrong"></p>
+  </section>
+
+  <section class="card" id="card" hidden>
+    <div class="frame" id="frame">
+      <img id="photo" src="ph4.webp" alt="">
+      <canvas class="foil" id="foil"></canvas>
+    </div>
+    <p class="line" id="line">كل سنة وأنتي معايا ❤️</p>
+    <p class="hint" id="hint">امسحي الطبقة الدهبي بصباعك</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* sha256 of the code; the same 2027 as the site */
+  var HASH = "5313e5bf17148de844ff74be3663d47c6e361ca469b30a36337701233c89a15e";
+
+  var elGate = document.getElementById("gate");
+  var elCard = document.getElementById("card");
+  var elDots = document.getElementById("dots");
+  var elWrong = document.getElementById("wrong");
+  var elPad = document.getElementById("pad");
+
+  var code = "";
+
+  function paintDots() {
+    var dots = elDots.children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i < code.length);
+  }
+
+  function sha(text) {
+    if (window.crypto && window.crypto.subtle) {
+      var bytes = new TextEncoder().encode(text);
+      return window.crypto.subtle.digest("SHA-256", bytes).then(function (buf) {
+        var out = "";
+        var arr = new Uint8Array(buf);
+        for (var i = 0; i < arr.length; i++) out += arr[i].toString(16).padStart(2, "0");
+        return out;
+      });
+    }
+    return Promise.resolve("");
+  }
+
+  function tryOpen() {
+    if (code.length < 4) return;
+    sha(code).then(function (h) {
+      if (h === HASH) {
+        elGate.hidden = true;
+        elCard.hidden = false;
+        start();
+        return;
+      }
+      elWrong.textContent = "الكود مش مظبوط 🤍 جرّبي تاني";
+      code = "";
+      paintDots();
+    });
+  }
+
+  elPad.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-k]");
+    if (!btn) return;
+    var k = btn.getAttribute("data-k");
+    elWrong.textContent = "";
+    if (k === "del") { code = code.slice(0, -1); paintDots(); return; }
+    if (k === "ok") { tryOpen(); return; }
+    if (code.length >= 4) return;
+    code += k;
+    paintDots();
+    if (code.length === 4) tryOpen();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (elGate.hidden) return;
+    if (/^[0-9]$/.test(e.key)) {
+      if (code.length < 4) { code += e.key; paintDots(); if (code.length === 4) tryOpen(); }
+    } else if (e.key === "Backspace") { code = code.slice(0, -1); paintDots(); }
+    else if (e.key === "Enter") tryOpen();
+  });
+
+  /* ---------------- the scratch card ---------------- */
+
+  var foil = document.getElementById("foil");
+  var frame = document.getElementById("frame");
+  var photo = document.getElementById("photo");
+  var line = document.getElementById("line");
+  var hint = document.getElementById("hint");
+  var ctx = foil.getContext("2d", { willReadFrequently: true });
+  var started = false;
+  var drawing = false;
+  var last = null;
+  var done = false;
+
+  function sizeCanvas() {
+    var rect = frame.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    foil.width = Math.round(rect.width * dpr);
+    foil.height = Math.round(rect.height * dpr);
+    foil.style.width = rect.width + "px";
+    foil.style.height = rect.height + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintFoil(rect.width, rect.height);
+  }
+
+  function paintFoil(w, h) {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, w, h);
+
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#f7e6bd");
+    g.addColorStop(0.34, "#e2be7b");
+    g.addColorStop(0.52, "#f3dcae");
+    g.addColorStop(0.72, "#b78d44");
+    g.addColorStop(1, "#e8c98f");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    /* a soft sheen */
+    var s = ctx.createLinearGradient(0, 0, w, h * 0.7);
+    s.addColorStop(0, "rgba(255,255,255,0.30)");
+    s.addColorStop(0.45, "rgba(255,255,255,0)");
+    s.addColorStop(0.75, "rgba(255,255,255,0.16)");
+    s.addColorStop(1, "rgba(120,80,20,0.10)");
+    ctx.fillStyle = s;
+    ctx.fillRect(0, 0, w, h);
+
+    /* fine grain so it reads as foil, not paint */
+    ctx.globalAlpha = 0.06;
+    for (var i = 0; i < 900; i++) {
+      ctx.fillStyle = i % 2 ? "#fffaf0" : "#8a5f22";
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.2, 1.2);
+    }
+    ctx.globalAlpha = 1;
+
+    /* the words on the foil */
+    ctx.fillStyle = "rgba(84, 46, 12, 0.55)";
+    ctx.font = "500 " + Math.round(w * 0.062) + 'px "Tajawal", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("امسحي هنا", w / 2, h / 2);
+  }
+
+  function point(e) {
+    var r = foil.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function scratchAt(p) {
+    var radius = Math.max(18, foil.clientWidth * 0.085);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    /* a slightly bigger, softer halo so the edge is not a hard circle */
+    var grad = ctx.createRadialGradient(p.x, p.y, radius * 0.55, p.x, p.y, radius * 1.5);
+    grad.addColorStop(0, "rgba(0,0,0,0.55)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function scratchedRatio() {
+    var small = document.createElement("canvas");
+    small.width = 40;
+    small.height = 50;
+    var c = small.getContext("2d");
+    c.drawImage(foil, 0, 0, 40, 50);
+    var data;
+    try { data = c.getImageData(0, 0, 40, 50).data; } catch (e) { return 0; }
+    var clear = 0;
+    for (var i = 3; i < data.length; i += 4) if (data[i] < 24) clear++;
+    return clear / (40 * 50);
+  }
+
+  function checkDone() {
+    if (done) return;
+    if (scratchedRatio() > 0.52) {
+      done = true;
+      foil.classList.add("gone");
+      hint.classList.add("gone");
+      line.classList.add("show");
+    }
+  }
+
+  function down(e) {
+    if (done) return;
+    drawing = true;
+    last = point(e);
+    scratchAt(last);
+    hint.classList.add("gone");
+    if (foil.setPointerCapture && e.pointerId != null) {
+      try { foil.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    e.preventDefault();
+  }
+
+  function move(e) {
+    if (!drawing || done) return;
+    var p = point(e);
+    /* join the dots so a fast finger still leaves a clean line */
+    if (last) {
+      var dx = p.x - last.x, dy = p.y - last.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var step = Math.max(4, foil.clientWidth * 0.02);
+      var n = Math.max(1, Math.round(dist / step));
+      for (var i = 1; i <= n; i++) scratchAt({ x: last.x + (dx * i) / n, y: last.y + (dy * i) / n });
+    }
+    last = p;
+    e.preventDefault();
+  }
+
+  function up() {
+    if (!drawing) return;
+    drawing = false;
+    last = null;
+    checkDone();
+  }
+
+  function start() {
+    if (started) return;
+    started = true;
+    var go = function () {
+      if (photo.complete) sizeCanvas();
+      else photo.addEventListener("load", sizeCanvas, { once: true });
+    };
+    go();
+    window.addEventListener("resize", function () {
+      if (done) return;
+      sizeCanvas();
+    });
+
+    if (window.PointerEvent) {
+      foil.addEventListener("pointerdown", down);
+      foil.addEventListener("pointermove", move);
+      foil.addEventListener("pointerup", up);
+      foil.addEventListener("pointercancel", up);
+      foil.addEventListener("pointerleave", up);
+    } else {
+      foil.addEventListener("mousedown", down);
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+      foil.addEventListener("touchstart", function (e) { down(e.touches[0] || e); }, { passive: false });
+      foil.addEventListener("touchmove", function (e) { move(e.touches[0] || e); }, { passive: false });
+      foil.addEventListener("touchend", up);
+    }
+  }
+})();
+</script>
+</body>
+</html>
