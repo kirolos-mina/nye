@@ -11,22 +11,22 @@
   },
   "memories": [
     {
-      "src": "mem1.webp",
+      "src": "c1.webp",
       "caption": "",
       "message": "كل سنة وأنتي معايا ❤️"
     },
     {
-      "src": "mem2.webp",
+      "src": "c2.webp",
       "caption": "",
       "message": "كل سنة وأنتي طيبة ✨"
     },
     {
-      "src": "mem3.webp",
+      "src": "c3.webp",
       "caption": "",
       "message": "كل سنة وأنتي أقرب حد ليا 🤍"
     },
     {
-      "src": "mem4.webp",
+      "src": "c4.webp",
       "caption": "",
       "message": "كل سنة وأنا بختارك من الأول 💕"
     }
@@ -34,45 +34,45 @@
   "memoryNote": "",
   "photos": [
     {
-      "src": "ph1.webp",
+      "src": "c5.webp",
       "caption": ""
     },
     {
-      "src": "ph2.webp",
+      "src": "c6.webp",
       "caption": ""
     },
     {
-      "src": "ph3.webp",
+      "src": "c7.webp",
       "caption": ""
     },
     {
-      "src": "ph4.webp",
+      "src": "c8.webp",
       "caption": ""
     },
     {
-      "src": "ph5.webp",
+      "src": "c9.webp",
       "caption": ""
     },
     {
-      "src": "ph6.webp",
+      "src": "c10.webp",
       "caption": ""
     },
     {
-      "src": "ph7.webp",
+      "src": "c11.webp",
       "caption": ""
     },
     {
-      "src": "ph8.webp",
+      "src": "c12.webp",
       "caption": ""
     }
   ],
   "photoNote": "",
   "closing": {
-    "src": "couple.jpg",
+    "src": "c14.jpg",
     "caption": ""
   },
   "avatar": {
-    "src": "avatar.png",
+    "src": "c13.png",
     "alt": "دودو"
   },
   "avatarNote": "صورتها هنا",
