@@ -1953,8 +1953,8 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
    and a top-anchored screen never re-centres or jumps under her thumb */
 .note-screen {
   gap: 0;
-  justify-content: flex-start;
-  padding: 13vh 22px calc(22px + env(safe-area-inset-bottom));
+  justify-content: center;
+  padding: 6vh 22px calc(7vh + env(safe-area-inset-bottom));
   scroll-padding-bottom: 40vh;
 }
 
@@ -2045,10 +2045,10 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
   color: var(--ink-soft);
 }
 
-/* the small heart at the foot of the last screen, like the letter's */
+/* the small heart closes the screen, just under its own words */
 .note-sign {
-  margin: auto 0 0;
-  padding-top: 24px;
+  margin: 24px 0 0;
+  padding-top: 0;
   font-size: 14px;
   line-height: 1;
   color: #e08b86;

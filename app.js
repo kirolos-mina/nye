@@ -1378,7 +1378,7 @@
     noteFrame.id = "note-target";
     noteFrame.name = "note-target";
     noteFrame.setAttribute("aria-hidden", "true");
-    noteFrame.style.cssText = "position:absolute;left:-9999px;top:0;width:1px;height:1px;border:0";
+    noteFrame.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;overflow:hidden;z-index:-1";
     document.body.appendChild(noteFrame);
     return noteFrame;
   }
@@ -1468,7 +1468,7 @@
         if (landed) finish(true);
       }
 
-      timer = window.setTimeout(function () { finish(false); }, 60000);
+      timer = window.setTimeout(function () { finish(false); }, 15000);
       frame.addEventListener("load", onFrameLoad);
       form.submit();
     });
