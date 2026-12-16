@@ -1599,25 +1599,20 @@
   function paintNotify() {
     var p = cfg.push || {};
     if (!el.notify) return;
-    /* nothing to offer until OneSignal is actually on the page with an app id */
+    /* nothing to offer until OneSignal is on the page with an app id */
     if (!pushReady) {
       el.notify.hidden = true;
       return;
     }
-    var OS = window.OneSignal;
-    var perm = OS && OS.Notifications && OS.Notifications.permission ? OS.Notifications.permission : "default";
+    /* the browser's own answer is the one that matters, and it never changes
+       back by itself: once she says no, the button says so instead of pretending */
+    var state = (window.Notification && window.Notification.permission) || "default";
     el.notify.hidden = false;
-    el.notify.classList.toggle("is-on", perm === true || perm === "granted");
-    if (perm === true || perm === "granted") {
-      notifyLabel(p.done || "الإشعارات شغالة ✓", true);
-      el.notify.title = p.hint || "";
-    } else if (perm === "denied") {
-      notifyLabel(p.denied || "", true);
-      el.notify.title = p.hint || "";
-    } else {
-      notifyLabel(p.label || "فعّلي الإشعارات", false);
-      el.notify.title = p.hint || "";
-    }
+    el.notify.classList.toggle("is-on", state === "granted");
+    el.notify.title = p.hint || "";
+    if (state === "granted") notifyLabel(p.done || "الإشعارات شغالة ✓", true);
+    else if (state === "denied") notifyLabel(p.denied || "", true);
+    else notifyLabel(p.label || "فعّلي الإشعارات", false);
   }
 
   function wirePush() {
