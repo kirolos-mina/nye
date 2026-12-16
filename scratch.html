@@ -114,6 +114,21 @@
     transition: opacity 0.7s ease;
   }
   .foil.gone { opacity: 0; pointer-events: none; }
+  .foil-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    z-index: 2;
+    pointer-events: none;
+    font-family: var(--ui);
+    font-size: clamp(19px, 6.2vw, 24px);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: rgba(84, 46, 12, 0.55);
+    transition: opacity 0.45s ease;
+  }
+  .foil-label.gone { opacity: 0; }
   .line {
     margin: 22px 0 0;
     font-family: var(--arabic);
@@ -161,6 +176,7 @@
     <div class="frame" id="frame">
       <img id="photo" src="ph4.webp" alt="">
       <canvas class="foil" id="foil"></canvas>
+      <div class="foil-label" id="foil-label">امسحي هنا</div>
     </div>
     <p class="line" id="line">كل سنة وأنتي معايا ❤️</p>
     <p class="hint" id="hint">امسحي الطبقة الدهبي بصباعك</p>
@@ -243,6 +259,7 @@
   var photo = document.getElementById("photo");
   var line = document.getElementById("line");
   var hint = document.getElementById("hint");
+  var foilLabel = document.getElementById("foil-label");
   var ctx = foil.getContext("2d", { willReadFrequently: true });
   var started = false;
   var drawing = false;
@@ -290,12 +307,6 @@
     }
     ctx.globalAlpha = 1;
 
-    /* the words on the foil */
-    ctx.fillStyle = "rgba(84, 46, 12, 0.55)";
-    ctx.font = "500 " + Math.round(w * 0.062) + 'px "Tajawal", system-ui, sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("امسحي هنا", w / 2, h / 2);
   }
 
   function point(e) {
@@ -337,6 +348,7 @@
     if (scratchedRatio() > 0.52) {
       done = true;
       foil.classList.add("gone");
+      if (foilLabel) foilLabel.classList.add("gone");
       hint.classList.add("gone");
       line.classList.add("show");
     }
@@ -347,6 +359,7 @@
     drawing = true;
     last = point(e);
     scratchAt(last);
+    if (foilLabel) foilLabel.classList.add("gone");
     hint.classList.add("gone");
     if (foil.setPointerCapture && e.pointerId != null) {
       try { foil.setPointerCapture(e.pointerId); } catch (err) {}
