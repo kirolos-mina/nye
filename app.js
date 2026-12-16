@@ -49,6 +49,7 @@
     },
     photos: [],
     photoNote: "",
+    scratch: { src: "", alt: "", line: "", hint: "" },
     song: { title: "", artist: "", youtubeId: "", youtubeUrl: "", src: "" }
   };
 
@@ -98,7 +99,16 @@
     musicText: document.getElementById("music-text"),
     yt: document.getElementById("yt"),
     scene: document.getElementById("scene"),
-    who: document.getElementById("who")
+    who: document.getElementById("who"),
+    scratch: document.getElementById("scratch"),
+    scFrame: document.getElementById("sc-frame"),
+    scPhoto: document.getElementById("sc-photo"),
+    scFoil: document.getElementById("sc-foil"),
+    scLabel: document.getElementById("sc-label"),
+    scLine: document.getElementById("sc-line"),
+    scHint: document.getElementById("sc-hint"),
+    scAgain: document.getElementById("sc-again"),
+    toScratch: document.getElementById("to-scratch")
   };
 
   var cfg = DEFAULTS;
@@ -189,6 +199,7 @@
     renderPhotos();
     renderWho();
     renderClosing();
+    renderScratch();
     renderSongLink();
     setupMusic();
   }
@@ -586,7 +597,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "ask", "refused", "tree", "countdown", "reveal"];
+  var SCREENS = ["gate", "ask", "refused", "tree", "countdown", "reveal", "scratch"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -1067,7 +1078,200 @@
   function showLetter() {
     if (!el.reveal.hidden) return;
     el.reveal.hidden = false;
-    /* the song is already playing from her first tap; no button here */
+    /* the song is already playing from her first tap; no button here.
+       the one button at the very end leads to the last screen */
+    if (el.toScratch) el.toScratch.hidden = false;
+  }
+
+
+  /* ---------------- the last screen: the scratch card ---------------- */
+
+  var scCtx = null, scBound = false, scDrawing = false, scLast = null, scDone = false;
+
+  function renderScratch() {
+    var sc = cfg.scratch || {};
+    if (el.scLine) el.scLine.textContent = sc.line || "";
+    if (el.scHint && sc.hint) el.scHint.textContent = sc.hint;
+  }
+
+  function scSize() {
+    if (!el.scFoil || !el.scFrame || !scCtx) return;
+    var rect = el.scFrame.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    el.scFoil.width = Math.round(rect.width * dpr);
+    el.scFoil.height = Math.round(rect.height * dpr);
+    el.scFoil.style.width = rect.width + "px";
+    el.scFoil.style.height = rect.height + "px";
+    scCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scPaint(rect.width, rect.height);
+  }
+
+  function scPaint(w, h) {
+    scCtx.globalCompositeOperation = "source-over";
+    scCtx.clearRect(0, 0, w, h);
+
+    var g = scCtx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#f7e6bd");
+    g.addColorStop(0.34, "#e2be7b");
+    g.addColorStop(0.52, "#f3dcae");
+    g.addColorStop(0.72, "#b78d44");
+    g.addColorStop(1, "#e8c98f");
+    scCtx.fillStyle = g;
+    scCtx.fillRect(0, 0, w, h);
+
+    var sh = scCtx.createLinearGradient(0, 0, w, h * 0.7);
+    sh.addColorStop(0, "rgba(255,255,255,0.30)");
+    sh.addColorStop(0.45, "rgba(255,255,255,0)");
+    sh.addColorStop(0.75, "rgba(255,255,255,0.16)");
+    sh.addColorStop(1, "rgba(120,80,20,0.10)");
+    scCtx.fillStyle = sh;
+    scCtx.fillRect(0, 0, w, h);
+
+    scCtx.globalAlpha = 0.06;
+    for (var i = 0; i < 900; i++) {
+      scCtx.fillStyle = i % 2 ? "#fffaf0" : "#8a5f22";
+      scCtx.fillRect(Math.random() * w, Math.random() * h, 1.2, 1.2);
+    }
+    scCtx.globalAlpha = 1;
+  }
+
+  function scPoint(e) {
+    var r = el.scFoil.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function scScratchAt(p) {
+    var radius = Math.max(18, el.scFoil.clientWidth * 0.085);
+    scCtx.globalCompositeOperation = "destination-out";
+    scCtx.beginPath();
+    scCtx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    scCtx.fill();
+    var grad = scCtx.createRadialGradient(p.x, p.y, radius * 0.55, p.x, p.y, radius * 1.5);
+    grad.addColorStop(0, "rgba(0,0,0,0.55)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    scCtx.fillStyle = grad;
+    scCtx.beginPath();
+    scCtx.arc(p.x, p.y, radius * 1.5, 0, Math.PI * 2);
+    scCtx.fill();
+  }
+
+  function scRatio() {
+    var small = document.createElement("canvas");
+    small.width = 40;
+    small.height = 50;
+    var c = small.getContext("2d");
+    c.drawImage(el.scFoil, 0, 0, 40, 50);
+    var data;
+    try { data = c.getImageData(0, 0, 40, 50).data; } catch (e) { return 0; }
+    var clear = 0;
+    for (var i = 3; i < data.length; i += 4) if (data[i] < 24) clear++;
+    return clear / (40 * 50);
+  }
+
+  function scCheck() {
+    if (scDone) return;
+    if (scRatio() > 0.52) {
+      scDone = true;
+      el.scFoil.classList.add("gone");
+      el.scLabel.classList.add("gone");
+      el.scHint.classList.add("gone");
+      el.scLine.classList.add("show");
+      if (el.scAgain) el.scAgain.hidden = false;
+    }
+  }
+
+  function scDown(e) {
+    if (scDone) return;
+    scDrawing = true;
+    scLast = scPoint(e);
+    scScratchAt(scLast);
+    el.scLabel.classList.add("gone");
+    el.scHint.classList.add("gone");
+    if (el.scFoil.setPointerCapture && e.pointerId != null) {
+      try { el.scFoil.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    e.preventDefault();
+  }
+
+  function scMove(e) {
+    if (!scDrawing || scDone) return;
+    var p = scPoint(e);
+    if (scLast) {
+      var dx = p.x - scLast.x, dy = p.y - scLast.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      var step = Math.max(4, el.scFoil.clientWidth * 0.02);
+      var n = Math.max(1, Math.round(dist / step));
+      for (var i = 1; i <= n; i++) {
+        scScratchAt({ x: scLast.x + (dx * i) / n, y: scLast.y + (dy * i) / n });
+      }
+    }
+    scLast = p;
+    e.preventDefault();
+  }
+
+  function scUp() {
+    if (!scDrawing) return;
+    scDrawing = false;
+    scLast = null;
+    scCheck();
+  }
+
+  function initScratch() {
+    if (!el.scFoil || scBound) return;
+    scCtx = el.scFoil.getContext("2d", { willReadFrequently: true });
+    scBound = true;
+    if (window.PointerEvent) {
+      el.scFoil.addEventListener("pointerdown", scDown);
+      el.scFoil.addEventListener("pointermove", scMove);
+      el.scFoil.addEventListener("pointerup", scUp);
+      el.scFoil.addEventListener("pointercancel", scUp);
+      el.scFoil.addEventListener("pointerleave", scUp);
+    } else {
+      el.scFoil.addEventListener("mousedown", scDown);
+      window.addEventListener("mousemove", scMove);
+      window.addEventListener("mouseup", scUp);
+      el.scFoil.addEventListener("touchstart", function (e) { scDown(e.touches[0] || e); }, { passive: false });
+      el.scFoil.addEventListener("touchmove", function (e) { scMove(e.touches[0] || e); }, { passive: false });
+      el.scFoil.addEventListener("touchend", scUp);
+    }
+    window.addEventListener("resize", function () {
+      if (scDone || el.scratch.hidden) return;
+      scSize();
+    });
+  }
+
+  function showScratch() {
+    if (!el.scratch) return;
+    var sc = cfg.scratch || {};
+    if (el.scPhoto && sc.src && String(sc.src).trim() && !el.scPhoto.getAttribute("src")) {
+      el.scPhoto.src = sc.src;
+      el.scPhoto.alt = sc.alt || "";
+    }
+    show(el.scratch);
+    /* the last screen keeps the letter's warm room, so it reads as the same place */
+    document.body.classList.remove("is-tree", "is-countdown", "is-scene");
+    document.body.classList.add("is-reveal");
+    stepAt = stepIndex("scratch");
+    paintPreviewBar();
+
+    /* every visit starts with a fresh foil */
+    scDone = false;
+    scDrawing = false;
+    scLast = null;
+    el.scFoil.classList.remove("gone");
+    el.scLabel.classList.remove("gone");
+    el.scHint.classList.remove("gone");
+    el.scLine.classList.remove("show");
+    if (el.scAgain) el.scAgain.hidden = true;
+
+    initScratch();
+    var paint = function () { scSize(); };
+    if (el.scPhoto && !el.scPhoto.complete) {
+      el.scPhoto.addEventListener("load", paint, { once: true });
+    }
+    requestAnimationFrame(paint);
+    setTimeout(paint, 120);
   }
 
   /* ---------------- boot ---------------- */
@@ -1078,6 +1282,16 @@
     if (isNaN(endAt)) endAt = new Date("2027-01-01T00:00:00+02:00").getTime();
 
     el.tree.addEventListener("click", lightTree);
+    if (el.toScratch) el.toScratch.addEventListener("click", showScratch);
+    if (el.scAgain) {
+      el.scAgain.addEventListener("click", function () {
+        resetFlow();
+        showTree();
+        lightTree();
+        stepAt = stepIndex("lit");
+        paintPreviewBar();
+      });
+    }
     el.toCountdown.addEventListener("click", function (e) {
       e.stopPropagation();
       openLetter();
@@ -1117,7 +1331,8 @@
     { key: "ask", name: "السؤالين" },
     { key: "tree", name: "الشجرة (مطفية)" },
     { key: "lit", name: "الشجرة (منوّرة)" },
-    { key: "1", name: "سانتا والباب والرسالة" }
+    { key: "1", name: "سانتا والباب والرسالة" },
+    { key: "scratch", name: "الكارت الأخير" }
   ];
   var stepAt = 0;
   var barEls = null;
@@ -1181,6 +1396,7 @@
     var resetGifts = document.querySelectorAll(".mem.pulse");
     for (var rg = 0; rg < resetGifts.length; rg++) resetGifts[rg].classList.remove("pulse");
     el.toCountdown.hidden = true;
+    if (el.toScratch) el.toScratch.hidden = true;
     if (el.music) { el.music.hidden = true; el.music.classList.remove("wants", "playing"); }
     gateCode = "";
     el.gateWrong.hidden = true;
@@ -1196,6 +1412,7 @@
       if (key === "ask") { startQuestions(); return; }
       if (key === "tree") { showTree(); return; }
       if (key === "lit") { showTree(); lightTree(); return; }
+      if (key === "scratch") { showScratch(); return; }
       resetFlow();
       openLetter();
     });
