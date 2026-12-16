@@ -1359,32 +1359,77 @@
     noteSync();
   }
 
+  /* FormSubmit answers a cross-origin fetch with a challenge that has no CORS
+     headers, so the reply never reaches us. A real form post into a hidden
+     frame behaves like a page load instead: the browser can clear anything in
+     the way, and FormSubmit sends it on to our own sent.html, which tells us
+     the message really left. */
+  var noteFrame = null;
+
+  function noteFrameEl() {
+    if (noteFrame && noteFrame.parentNode) return noteFrame;
+    noteFrame = document.createElement("iframe");
+    noteFrame.id = "note-target";
+    noteFrame.name = "note-target";
+    noteFrame.setAttribute("aria-hidden", "true");
+    noteFrame.style.cssText = "position:absolute;left:-9999px;top:0;width:1px;height:1px;border:0";
+    document.body.appendChild(noteFrame);
+    return noteFrame;
+  }
+
   function postNote(text) {
     var n = cfg.note || {};
     var endpoint = n.endpoint || "";
-    if (!endpoint) return Promise.reject(new Error("no endpoint"));
-    var controller = new AbortController();
-    var timer = window.setTimeout(function () { controller.abort(); }, 60000);
-    return fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({
+    return new Promise(function (resolve, reject) {
+      if (!endpoint) { reject(new Error("no endpoint")); return; }
+      var frame = noteFrameEl();
+      var form = document.createElement("form");
+      form.method = "POST";
+      form.action = endpoint;
+      form.target = "note-target";
+      form.style.display = "none";
+      var fields = {
         message: text,
         _subject: n.subject || "رسالة من الموقع",
-        _template: "table"
-      }),
-      signal: controller.signal,
-      keepalive: true
-    }).then(function (r) {
-      if (!r.ok) throw new Error("send failed");
-      return r.json();
-    }).then(function (data) {
-      if (!data || (data.success !== "true" && data.success !== true)) throw new Error("not accepted");
-    }).then(function () {
-      window.clearTimeout(timer);
-    }, function (err) {
-      window.clearTimeout(timer);
-      throw err;
+        _template: "table",
+        _captcha: "false",
+        _next: new URL("sent.html", window.location.href).href
+      };
+      Object.keys(fields).forEach(function (key) {
+        var input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = fields[key];
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+
+      var settled = false;
+      var timer = null;
+
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        if (timer) window.clearTimeout(timer);
+        frame.removeEventListener("load", onFrameLoad);
+        try { form.parentNode.removeChild(form); } catch (e) {}
+        if (ok) resolve();
+        else reject(new Error("not delivered"));
+      }
+
+      function onFrameLoad() {
+        var landed = false;
+        try {
+          landed = /\/sent\.html/.test(frame.contentWindow.location.href);
+        } catch (e) {
+          landed = false;
+        }
+        if (landed) finish(true);
+      }
+
+      timer = window.setTimeout(function () { finish(false); }, 60000);
+      frame.addEventListener("load", onFrameLoad);
+      form.submit();
     });
   }
 
