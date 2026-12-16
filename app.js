@@ -303,103 +303,9 @@
   function buildTree() {
     var svg = el.treeSvg;
     if (!svg) return;
+    /* the tree is a real photo now; the svg stays empty on purpose */
     svg.innerHTML = "";
-
-    var defs = svgNode("defs", {});
-    var leaf = svgNode("linearGradient", { id: "leafG", x1: "0", y1: "0", x2: "0.3", y2: "1" });
-    leaf.appendChild(svgNode("stop", { offset: "0", "stop-color": "#2c5a3b" }));
-    leaf.appendChild(svgNode("stop", { offset: "0.6", "stop-color": "#1b3f29" }));
-    leaf.appendChild(svgNode("stop", { offset: "1", "stop-color": "#0f2a1c" }));
-    defs.appendChild(leaf);
-
-    var halo = svgNode("radialGradient", { id: "haloG" });
-    halo.appendChild(svgNode("stop", { offset: "0", "stop-color": "#fff6d0", "stop-opacity": "0.95" }));
-    halo.appendChild(svgNode("stop", { offset: "0.45", "stop-color": "#f7d78f", "stop-opacity": "0.5" }));
-    halo.appendChild(svgNode("stop", { offset: "1", "stop-color": "#e0a94a", "stop-opacity": "0" }));
-    defs.appendChild(halo);
-
-    var red = svgNode("radialGradient", { id: "redG", cx: "0.35", cy: "0.3", r: "0.85" });
-    red.appendChild(svgNode("stop", { offset: "0", "stop-color": "#d0463f" }));
-    red.appendChild(svgNode("stop", { offset: "0.5", "stop-color": "#8d1723" }));
-    red.appendChild(svgNode("stop", { offset: "1", "stop-color": "#4d0a13" }));
-    defs.appendChild(red);
-
-    var goldG = svgNode("radialGradient", { id: "goldG", cx: "0.35", cy: "0.3", r: "0.85" });
-    goldG.appendChild(svgNode("stop", { offset: "0", "stop-color": "#fff0c6" }));
-    goldG.appendChild(svgNode("stop", { offset: "0.5", "stop-color": "#dcb56c" }));
-    goldG.appendChild(svgNode("stop", { offset: "1", "stop-color": "#9a7434" }));
-    defs.appendChild(goldG);
-
-    svg.appendChild(defs);
-
-    svg.appendChild(svgNode("rect", { x: 137, y: 330, width: 26, height: 56, rx: 7, fill: "#3b2418" }));
-
-    TIERS.forEach(function (t, idx) {
-      var baseY = t.y + t.h;
-      var spikes = 7 + idx * 2;
-      var d = "M150 " + t.y + " L" + (150 + t.w) + " " + (baseY - 8);
-      for (var i = spikes; i >= 0; i--) {
-        var x = 150 - t.w + (2 * t.w) * (i / spikes);
-        var y = (i % 2 === 0) ? baseY : baseY - t.h * 0.26;
-        d += " L" + x.toFixed(1) + " " + y.toFixed(1);
-      }
-      d += " Z";
-      svg.appendChild(svgNode("path", {
-        d: d,
-        fill: "url(#leafG)",
-        stroke: "#0b2116",
-        "stroke-width": "1.1",
-        "stroke-linejoin": "round",
-        opacity: idx % 2 ? "0.97" : "1"
-      }));
-    });
-
-    /* little lights, in rows that follow each tier */
-    TIERS.forEach(function (t, idx) {
-      var n = 5 + idx * 3;
-      for (var i = 0; i < n; i++) {
-        var f = (i + 0.5) / n;
-        var x = 150 - t.w * 0.82 + 2 * t.w * 0.82 * f;
-        var y = t.y + t.h * (0.52 + 0.34 * Math.sin(f * Math.PI)) + (i % 2 ? 5 : -3);
-        var delay = ((i * 0.37 + idx * 0.9) % 3.4).toFixed(2);
-        var g = svgNode("g", { "class": "lamp" });
-        var ring = svgNode("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 7.5, fill: "url(#haloG)", "class": "halo" });
-        ring.setAttribute("style", "animation-delay:" + delay + "s");
-        var dot = svgNode("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.3, "class": "bulb" });
-        dot.setAttribute("style", "animation-delay:" + delay + "s");
-        g.appendChild(ring);
-        g.appendChild(dot);
-        svg.appendChild(g);
-      }
-    });
-
-    /* baubles and hearts */
-    var orn = [
-      [110, 300, 9, "red"], [190, 296, 9, "red"], [150, 340, 7, "gold"],
-      [96, 252, 8, "gold"], [206, 246, 8, "red"], [126, 214, 6, "red"],
-      [178, 210, 7, "gold"], [150, 176, 6, "red"], [118, 132, 5, "gold"],
-      [184, 138, 5, "red"], [150, 96, 4, "gold"]
-    ];
-    orn.forEach(function (o) {
-      svg.appendChild(svgNode("circle", {
-        cx: o[0], cy: o[1], r: o[2],
-        fill: o[3] === "red" ? "url(#redG)" : "url(#goldG)",
-        stroke: "rgba(0,0,0,0.25)", "stroke-width": "0.6"
-      }));
-    });
-
-    [[132, 288], [170, 270], [140, 200], [164, 160]].forEach(function (h) {
-      var s = 1.15;
-      var p = "M" + h[0] + " " + (h[1] + 4 * s) +
-        "c0-4 5-5.4 5-1.4 0-4 5-2.6 5 1.4 0 4-5 6.6-5 8-0-1.4-5-4-5-8Z";
-      svg.appendChild(svgNode("path", { d: p, fill: "url(#goldG)", opacity: "0.95" }));
-    });
-
-    /* star on top */
-    svg.appendChild(svgNode("path", {
-      "class": "star",
-      d: "M150 6c2.4 10.2 7.6 15.4 17.8 17.8-10.2 2.4-15.4 7.6-17.8 17.8-2.4-10.2-7.6-15.4-17.8-17.8 10.2-2.4 15.4-7.6 17.8-17.8Z"
-    }));
+    svg.style.display = "none";
   }
 
   /* ---------------- memories on the tree ---------------- */
@@ -748,7 +654,7 @@
     var allYes = answers.every(function (a) { return a === "yes"; });
     if (allYes) {
       celebrate();
-      setTimeout(showTree, 1250);
+      setTimeout(showTree, 1500);
       return;
     }
 
@@ -784,7 +690,7 @@
     canvas.hidden = false;
 
     var COLORS = ["#e9cf9a", "#c9a25a", "#b3222f", "#f6e6c4", "#8e1b2a", "#f3d99a"];
-    var PER_SIDE = 16;
+    var PER_SIDE = 28;
     var pieces = [];
     var i;
     var rnd = function (a, b) { return a + Math.random() * (b - a); };
@@ -801,10 +707,27 @@
     }
 
     for (i = 0; i < PER_SIDE; i++) {
-      add(-12, rnd(0, h * 0.9), rnd(3.4, 7.2), rnd(-2.2, 2.4));
-      add(w + 12, rnd(0, h * 0.9), rnd(-7.2, -3.4), rnd(-2.2, 2.4));
-      add(rnd(0, w), -12, rnd(-1.6, 1.6), rnd(2.6, 5.2));
-      add(rnd(0, w), h + 12, rnd(-1.6, 1.6), rnd(-7, -4));
+      add(-12, rnd(0, h * 0.9), rnd(3.4, 8.4), rnd(-2.6, 2.8));
+      add(w + 12, rnd(0, h * 0.9), rnd(-8.4, -3.4), rnd(-2.6, 2.8));
+      add(rnd(0, w), -12, rnd(-1.8, 1.8), rnd(2.8, 6));
+      add(rnd(0, w), h + 12, rnd(-1.8, 1.8), rnd(-8, -4.4));
+    }
+
+    /* streamers: longer, thinner strips that tumble slower */
+    for (i = 0; i < 26; i++) {
+      var side = i % 4;
+      var sx = side === 0 ? -14 : side === 1 ? w + 14 : rnd(0, w);
+      var sy = side === 2 ? -14 : side === 3 ? h + 14 : rnd(0, h);
+      pieces.push({
+        x: sx, y: sy,
+        vx: side === 0 ? rnd(4, 8) : side === 1 ? rnd(-8, -4) : rnd(-1.4, 1.4),
+        vy: side === 2 ? rnd(3, 5.4) : side === 3 ? rnd(-7.4, -4.6) : rnd(-2.4, 2.4),
+        size: rnd(11, 17),
+        rot: rnd(0, Math.PI * 2),
+        vr: rnd(-0.2, 0.2),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        streamer: true
+      });
     }
 
     var start = 0;
@@ -823,13 +746,15 @@
         p.y += p.vy;
         p.rot += p.vr;
 
-        var fade = elapsed > 1900 ? Math.max(0, 1 - (elapsed - 1900) / 700) : 1;
+        var fade = elapsed > 2400 ? Math.max(0, 1 - (elapsed - 2400) / 800) : 1;
         ctx.save();
         ctx.globalAlpha = fade;
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        if (p.round) {
+        if (p.streamer) {
+          ctx.fillRect(-1.6, -p.size / 2, 3.2, p.size);
+        } else if (p.round) {
           ctx.beginPath();
           ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
           ctx.fill();
@@ -839,7 +764,7 @@
         ctx.restore();
       }
 
-      if (elapsed < 2700) {
+      if (elapsed < 3300) {
         requestAnimationFrame(frame);
       } else {
         ctx.clearRect(0, 0, w, h);

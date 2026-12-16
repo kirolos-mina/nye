@@ -1294,17 +1294,19 @@ body.is-tree .aura {
 
 .ask-btn:active { transform: scale(0.97); }
 
-.ask-btn.yes {
-  color: #3a0c11;
-  background: linear-gradient(180deg, #f6e3b8, #dcb46f);
-  border: 0;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+.ask-btn.yes,
+.ask-btn.no {
+  color: rgba(246, 232, 208, 0.86);
+  background: transparent;
+  border: 1px solid rgba(233, 207, 154, 0.45);
+  box-shadow: none;
 }
 
-.ask-btn.no {
-  color: rgba(246, 232, 208, 0.82);
-  background: transparent;
-  border: 1px solid rgba(233, 207, 154, 0.42);
+.ask-btn.sel {
+  color: #3a0c11;
+  background: linear-gradient(180deg, #f6e3b8, #dcb46f);
+  border-color: transparent;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .ask-note {
@@ -1369,14 +1371,8 @@ body.is-tree .aura {
   font-size: 16.5px;
 }
 
-.ask-btn.sel.yes {
-  box-shadow: 0 0 0 2px rgba(255, 246, 221, 0.85), 0 10px 24px rgba(0, 0, 0, 0.4);
-}
-
-.ask-btn.sel.no {
-  background: rgba(233, 207, 154, 0.16);
-  border-color: rgba(233, 207, 154, 0.9);
-  color: #f8ecd6;
+.ask-btn.sel {
+  transform: translateY(-1px);
 }
 
 .ask .gold-btn { margin-top: 30px; }
@@ -1621,3 +1617,53 @@ body.is-tree .aura {
 @keyframes giftOpen {
   to { opacity: 0.25; transform: translateY(-8px) scale(0.96); }
 }
+
+/* ---------- real photos: the tree and the gift ---------- */
+
+.tree-stage {
+  aspect-ratio: 9 / 16;
+  max-height: 58vh;
+  width: auto;
+  max-width: 92%;
+  overflow: visible;
+}
+
+.tree-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  filter: brightness(0.34) saturate(0.7) contrast(1.06);
+  transition: filter 1.8s ease, transform 1.8s ease;
+  z-index: 0;
+}
+
+.tree-screen.is-lit .tree-photo {
+  filter: brightness(1.02) saturate(1.06) contrast(1.02);
+  transform: scale(1.02);
+}
+
+.tree-screen.is-lit .tree-glow { opacity: 0.85; }
+
+.gbox {
+  position: relative;
+  width: 226px;
+  height: 292px;
+  margin: 18px auto 0;
+}
+
+.gbox-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+}
+
+.gate.shake .gbox { animation: giftShake 0.5s ease; }
+.gate.opened .gbox { animation: giftOpen 0.5s ease forwards; }
+
+.gate-pill { margin-top: -30px; }
