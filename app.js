@@ -62,6 +62,11 @@
       endpoint: "",
       subject: ""
     },
+    gateEmail: {
+      on: false,
+      subject: "",
+      message: ""
+    },
     pwa: {
       label: "ثبّتي التطبيق",
       iosTitle: "",
@@ -759,6 +764,7 @@
     if (!gateLocked()) return;
     if (gateMatches(gateCode)) {
       primeAudio();
+      notifyGateOpen();
       el.gate.classList.add("opened");
       /* her words, the questions and the memories are only fetched now */
       loadPrivate().then(function () {
@@ -1375,6 +1381,41 @@
     noteFrame.style.cssText = "position:absolute;left:-9999px;top:0;width:1px;height:1px;border:0";
     document.body.appendChild(noteFrame);
     return noteFrame;
+  }
+
+  var gateNotified = false;
+
+  function notifyGateOpen() {
+    var g = cfg.gateEmail || {};
+    if (gateNotified || !g.on || !(cfg.note && cfg.note.endpoint)) return;
+    gateNotified = true;
+    try {
+      var frame = noteFrameEl();
+      var form = document.createElement("form");
+      form.method = "POST";
+      form.action = cfg.note.endpoint;
+      form.target = "note-target";
+      form.style.display = "none";
+      var fields = {
+        message: g.message || "",
+        _subject: g.subject || "",
+        _template: "table",
+        _captcha: "false",
+        _next: new URL("sent.html", window.location.href).href
+      };
+      Object.keys(fields).forEach(function (key) {
+        var input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = fields[key];
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+      window.setTimeout(function () {
+        try { form.parentNode.removeChild(form); } catch (e) {}
+      }, 4000);
+    } catch (e) {}
   }
 
   function postNote(text) {
