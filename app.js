@@ -55,11 +55,13 @@
   var el = {
     tree: document.getElementById("tree"),
     gate: document.getElementById("gate"),
-    gateTitle: document.getElementById("gate-title"),
-    gateSub: document.getElementById("gate-sub"),
-    gateInput: document.getElementById("gate-input"),
+    gateScript1: document.getElementById("gate-script1"),
+    gateScript2: document.getElementById("gate-script2"),
+    gateDots: document.getElementById("gate-dots"),
     gateBtn: document.getElementById("gate-btn"),
+    gateHint: document.getElementById("gate-hint"),
     gateWrong: document.getElementById("gate-wrong"),
+    keypad: document.getElementById("keypad"),
     ask: document.getElementById("ask"),
     askTitle: document.getElementById("ask-title"),
     askList: document.getElementById("ask-list"),
@@ -152,9 +154,11 @@
     el.treeHint.textContent = cfg.tree.hint || "";
     el.toCountdown.textContent = cfg.tree.continue || "كمّلي";
 
-    el.gateTitle.textContent = cfg.gate.title || "";
-    el.gateSub.textContent = cfg.gate.sub || "";
-    el.gateBtn.textContent = cfg.gate.button || "افتحي";
+    el.gateScript1.textContent = cfg.gate.script1 || "";
+    el.gateScript2.textContent = cfg.gate.script2 || "";
+    el.gateBtn.textContent = cfg.gate.open || "Open";
+    el.gateHint.textContent = cfg.gate.hint || "";
+    el.gateHint.hidden = !cfg.gate.hint;
     el.askTitle.textContent = cfg.questions.title || "";
     el.askNext.textContent = cfg.questions.next || "يلا بينا";
     el.refusedText.textContent = cfg.questions.refused || "";
@@ -609,25 +613,76 @@
     return String((cfg.gate && cfg.gate.password) || "").trim();
   }
 
+  var gateCode = "";
+
   function showGate() {
     show(el.gate);
+    gateCode = "";
+    paintDots();
     el.gateWrong.hidden = true;
-    el.gateInput.value = "";
-    setTimeout(function () { try { el.gateInput.focus(); } catch (e) {} }, 320);
+    el.gate.classList.remove("shake", "opened");
+  }
+
+  function paintDots() {
+    var want = gatePassword();
+    var slots = Math.max(want.length || 4, gateCode.length);
+    var html = "";
+    for (var i = 0; i < slots; i++) {
+      html += '<span class="dot' + (i < gateCode.length ? " on" : "") + '"></span>';
+    }
+    el.gateDots.innerHTML = html;
+  }
+
+  function typeDigit(d) {
+    var want = gatePassword();
+    if (gateCode.length >= Math.max(want.length, 4)) return;
+    gateCode += d;
+    el.gateWrong.hidden = true;
+    paintDots();
+  }
+
+  function backDigit() {
+    gateCode = gateCode.slice(0, -1);
+    paintDots();
   }
 
   function checkGate() {
     var want = gatePassword();
-    var got = String(el.gateInput.value || "").trim();
-    if (want && got.toLowerCase() === want.toLowerCase()) {
+    if (!want) return;
+    if (gateCode === want) {
       primeAudio();
-      startQuestions();
+      el.gate.classList.add("opened");
+      setTimeout(startQuestions, 520);
       return;
     }
     el.gateWrong.textContent = cfg.gate.wrong || "";
     el.gateWrong.hidden = false;
-    el.gateInput.value = "";
-    try { el.gateInput.focus(); } catch (e) {}
+    gateCode = "";
+    paintDots();
+    el.gate.classList.remove("shake");
+    requestAnimationFrame(function () { el.gate.classList.add("shake"); });
+  }
+
+  function buildKeypad() {
+    if (!el.keypad) return;
+    el.keypad.innerHTML = "";
+    var keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
+    keys.forEach(function (k) {
+      if (k === "") {
+        el.keypad.appendChild(document.createElement("span"));
+        return;
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "key" + (k === "del" ? " del" : "");
+      if (k === "del") btn.innerHTML = "&#9003;";
+      else btn.textContent = k;
+      btn.addEventListener("click", function () {
+        if (k === "del") backDigit();
+        else typeDigit(k);
+      });
+      el.keypad.appendChild(btn);
+    });
   }
 
   function startQuestions() {
@@ -947,9 +1002,13 @@
       start();
     });
     if (el.memView) el.memView.addEventListener("click", closeMemory);
+    buildKeypad();
     el.gateBtn.addEventListener("click", checkGate);
-    el.gateInput.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") checkGate();
+    document.addEventListener("keydown", function (e) {
+      if (el.gate.hidden) return;
+      if (/^[0-9]$/.test(e.key)) typeDigit(e.key);
+      else if (e.key === "Backspace") backDigit();
+      else if (e.key === "Enter") checkGate();
     });
     el.askNext.addEventListener("click", nextQuestions);
     document.addEventListener("keydown", function (e) {

@@ -21,14 +21,33 @@
 
 <main>
 
-  <!-- 0. the gate: a password he sets in content.json -->
+  <!-- 0. the gate: a gift box, a numeric code from content.json -->
   <section id="gate" class="screen gate" hidden>
-    <p class="gate-mark" aria-hidden="true">&#10022;</p>
-    <h1 class="gate-title" id="gate-title">قبل ما تدخلي</h1>
-    <p class="gate-sub" id="gate-sub">اكتبي الباسورد</p>
-    <input id="gate-input" class="gate-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="الباسورد">
-    <button id="gate-btn" class="gold-btn" type="button">افتحي</button>
+    <div class="gate-head">
+      <p class="gate-script" id="gate-script1">Type the password</p>
+      <p class="gate-script" id="gate-script2">to open your gift</p>
+    </div>
+
+    <div class="gbox" id="gift" aria-hidden="true">
+      <span class="gbox-glow"></span>
+      <span class="gbox-lid"></span>
+      <span class="gbox-body"></span>
+      <span class="gbow">
+        <span class="gbow-l"></span>
+        <span class="gbow-r"></span>
+        <span class="gbow-knot"></span>
+      </span>
+    </div>
+
+    <div class="gate-pill" aria-hidden="true">
+      <span class="gate-dots" id="gate-dots"></span>
+    </div>
+
+    <button id="gate-btn" class="gate-open" type="button">Open</button>
+    <p class="gate-hint" id="gate-hint">اكتبي الكود اللي في الرسالة</p>
     <p class="gate-wrong" id="gate-wrong" hidden></p>
+
+    <div class="keypad" id="keypad"></div>
   </section>
 
   <!-- 0b. the two questions, on one page -->

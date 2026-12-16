@@ -5,11 +5,12 @@
     "siteTitle": "Happy New Year"
   },
   "gate": {
-    "title": "قبل ما تدخلي",
-    "sub": "اكتبي الباسورد",
-    "button": "افتحي",
+    "script1": "Type the password",
+    "script2": "to open your gift",
+    "open": "Open",
+    "hint": "",
     "password": "",
-    "wrong": "مش ده 🤍 جرّبي تاني"
+    "wrong": "الكود مش مظبوط 🤍 جرّبي تاني"
   },
   "questions": {
     "title": "سؤالين صغيرين",
