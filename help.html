@@ -40,7 +40,7 @@
 
   <h2>٠) ترتيب الشاشات</h2>
   <p>قبل الساعة ١٢ بالليل الموقع <b>مش بيعرض غير العدّاد</b>، ومفيش أي حاجة تانية في الصفحة خالص.</p>
-  <p>لما العدّاد يخلص: <b>صندوق الهدية بالكود</b> ← <b>السؤالين</b> ← <b>شجرة الكريسماس والذكريات</b> ← <b>سانتا بيخبط على الباب ويسلّم الرسالة</b>.</p>
+  <p>لما العدّاد يخلص: <b>صندوق الهدية بالكود</b> ← <b>مكالمة واردة (ردّي)</b> ← <b>«Happy New Year»</b> ← <b>الأرقام</b> ← <b>السؤالين</b> ← <b>شجرة الكريسماس والذكريات</b> ← <b>الشات اللي الرسالة بتوصل فيه</b> ← <b>الرسالة والصور</b> ← <b>الكارت الأخير</b> ← <b>التريلر</b> ← <b>خانة الكلام</b>.</p>
 
   <h2>١) الكود والأسئلة</h2>
   <table>
@@ -53,6 +53,19 @@
     <tr><td><code>questions.yes</code> / <code>no</code> / <code>next</code></td><td>كلام زراير «آه» و«لا» وزر «كمّل». الزرارين شكلهم واحد ومطفيين، واللي تدوس عليه هو اللي بينوّر.</td></tr>
     <tr><td><code>allowRetry</code></td><td>لو <code>true</code> وهي جاوبت «لا»، تظهر رسالة لطيفة وتقدر تجاوب تاني. لو <code>false</code> بتظهر شاشة «طب مفيش هدية» والموقع بيقف.</td></tr>
     <tr><td><code>tree.line1</code> / <code>line2</code> / <code>hint</code> / <code>continue</code></td><td>الجملتين الدهبيين فوق الشجرة، والسطر الصغير اللي بيقولها تدوس، وكلام زر «كمّلي».</td></tr>
+  </table>
+
+  <h2>١ب) المكالمة والشات والتريلر</h2>
+  <table>
+    <tr><th>الحقل</th><th>بيعمل إيه</th></tr>
+    <tr><td><code>call.name</code></td><td>الاسم اللي بيظهر في شاشة المكالمة (دلوقتي <b>Kero</b>).</td></tr>
+    <tr><td><code>call.avatar</code></td><td>صورة المتصل (<code>call-avatar.webp</code>). لو سيبتها فاضية بيظهر أول حرف من الاسم في دايرة.</td></tr>
+    <tr><td><code>call.title</code> / <code>ringing</code> / <code>answer</code> / <code>decline</code> / <code>answered</code> / <code>declined</code> / <code>retry</code></td><td>كلام شاشة المكالمة: «مكالمة واردة»، «بترن…»، زرار «رد» و«رفض»، والرسايل بعد الرد والرفض، وزرار «جرّبي تاني».</td></tr>
+    <tr><td><code>flash.text</code> / <code>flash.hold</code></td><td>السطر اللي بيلمع بعد الرد (<b>Happy New Year</b>) ومدته بالمللي ثانية (١٠٠٠ = ثانية).</td></tr>
+    <tr><td><code>chat.day</code> / <code>online</code> / <code>placeholder</code> / <code>open</code></td><td>شريط اليوم في الشات، «متصل دلوقتي»، نص خانة الكتابة، وكلام زر «افتحي الرسالة».</td></tr>
+    <tr><td><code>chat.messages</code> (في <code>private.json</code>)</td><td>رسايل الشات بالترتيب، كل واحدة سطر في القايمة. بتظهر واحدة ورا التانية كأنها بتتكتب.</td></tr>
+    <tr><td><code>trailer.cards</code> (في <code>private.json</code>)</td><td>سطور التريلر: <code>{"text": "السطر", "img": "c2.webp"}</code> — <code>img</code> اختياري ولو سيبتها فاضية بيبقى الكارت أسود. الوقت بيتحسب لوحده من طول السطر (حوالي ٤ ثواني للسطر القصير وأكتر للطويل).</td></tr>
+    <tr><td><code>trailer.big</code> / <code>script</code> / <code>skip</code> / <code>end</code> / <code>next</code></td><td>كارت النهاية («سنة جديدة» + الاسم بالخط الكبير)، وسطر «دوسي على الشاشة تقدّمي»، وكلمة «خلص»، وزرار «كمّلي».</td></tr>
   </table>
 
   <h2>٢) كلامك انت</h2>

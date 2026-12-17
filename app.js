@@ -42,6 +42,37 @@
       units: { days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية" }
     },
     numbers: [],
+    call: {
+      title: "مكالمة واردة",
+      ringing: "بترن…",
+      answer: "رد",
+      decline: "رفض",
+      answered: "المكالمة بدأت",
+      declined: "مش هينفع كده 😅",
+      retry: "جرّبي تاني",
+      name: "Kero",
+      avatar: "call-avatar.webp",
+      avatarHint: ""
+    },
+    chat: {
+      day: "النهاردة · ١٢:٠٠ بالليل",
+      online: "متصل دلوقتي",
+      placeholder: "اكتب رسالة…",
+      open: "افتحي الرسالة",
+      messages: []
+    },
+    flash: {
+      text: "Happy New Year",
+      hold: 1000
+    },
+    trailer: {
+      big: "سنة جديدة",
+      script: "Dodo",
+      skip: "دوسي على الشاشة تقدّمي",
+      end: "خلص",
+      next: "كمّلي",
+      cards: []
+    },
     reveal: {
       script: "Happy New Year",
       title: "",
@@ -96,6 +127,33 @@
     numLabel: document.getElementById("num-label"),
     numDots: document.getElementById("num-dots"),
     numHint: document.getElementById("num-hint"),
+    call: document.getElementById("call"),
+    callTop: document.getElementById("call-top"),
+    callPhoto: document.getElementById("call-photo"),
+    callWho: document.getElementById("call-who"),
+    callName: document.getElementById("call-name"),
+    callSub: document.getElementById("call-sub"),
+    callHint: document.getElementById("call-hint"),
+    callBtns: document.getElementById("call-btns"),
+    callYes: document.getElementById("call-yes"),
+    callNo: document.getElementById("call-no"),
+    callRetry: document.getElementById("call-retry"),
+    chat: document.getElementById("chat"),
+    waAv: document.getElementById("wa-av"),
+    waName: document.getElementById("wa-name"),
+    waOnline: document.getElementById("wa-online"),
+    waBody: document.getElementById("wa-body"),
+    waDay: document.getElementById("wa-day"),
+    waPlaceholder: document.getElementById("wa-placeholder"),
+    waHint: document.getElementById("wa-hint"),
+    waOpen: document.getElementById("wa-open"),
+    trailer: document.getElementById("trailer"),
+    tr: document.getElementById("tr"),
+    trSkip: document.getElementById("tr-skip"),
+    trHint: document.getElementById("tr-hint"),
+    trNext: document.getElementById("tr-next"),
+    flash: document.getElementById("flash"),
+    flashText: document.getElementById("flash-text"),
     ask: document.getElementById("ask"),
     askTitle: document.getElementById("ask-title"),
     askList: document.getElementById("ask-list"),
@@ -653,7 +711,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "numbers", "ask", "refused", "tree", "countdown", "reveal", "scratch", "note"];
+  var SCREENS = ["gate", "call", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "note"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -782,7 +840,7 @@
       el.gate.classList.add("opened");
       /* her words, the questions and the memories are only fetched now */
       loadPrivate().then(function () {
-        setTimeout(showNumbers, 320);
+        setTimeout(showCall, 320);
       });
       return;
     }
@@ -940,6 +998,412 @@
     window.addEventListener("resize", function () {
       if (el.numbers && !el.numbers.hidden) fitNumber();
     });
+  }
+
+  /* ---------------- the call: she answers it before anything else opens ---------------- */
+
+  var ringTimer = null;
+  var ringCtx = null;
+  var callAnswered = false;
+
+  function callAudio() {
+    if (ringCtx) return ringCtx;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      ringCtx = Ctx ? new Ctx() : null;
+    } catch (e) { ringCtx = null; }
+    return ringCtx;
+  }
+
+  /* a soft two-tone ring, the same as the demo: quiet on purpose */
+  function beep(freq, dur, when, gain) {
+    var a = callAudio();
+    if (!a) return;
+    try {
+      var o = a.createOscillator();
+      var g = a.createGain();
+      o.type = "sine";
+      o.frequency.value = freq;
+      g.gain.value = 0;
+      o.connect(g);
+      g.connect(a.destination);
+      var t = a.currentTime + (when || 0);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain || 0.05, t + 0.02);
+      g.gain.setValueAtTime(gain || 0.05, t + dur - 0.03);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+
+  function buzz(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+  }
+
+  function ringOnce() {
+    buzz([500, 180, 500, 900]);
+    beep(440, 0.34, 0, 0.05);
+    beep(480, 0.34, 0.02, 0.05);
+  }
+
+  function startRing() {
+    stopRing();
+    ringOnce();
+    ringTimer = setInterval(ringOnce, 2600);
+  }
+
+  function stopRing() {
+    if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  }
+
+  function callName() {
+    var name = String((cfg.call && cfg.call.name) || "").trim();
+    return name || "؟";
+  }
+
+  function renderCall() {
+    var c = cfg.call || {};
+    var name = callName();
+    if (el.callTop) el.callTop.textContent = c.title || "";
+    if (el.callName) el.callName.textContent = name;
+    if (el.callWho) el.callWho.textContent = name.charAt(0).toUpperCase();
+    if (el.callSub) el.callSub.textContent = c.ringing || "";
+    if (el.callYes) el.callYes.querySelector("i").textContent = c.answer || "";
+    if (el.callNo) el.callNo.querySelector("i").textContent = c.decline || "";
+    if (el.callRetry) el.callRetry.textContent = c.retry || "";
+
+    var photo = String(c.avatar || "").trim();
+    if (el.callPhoto) {
+      if (photo) {
+        el.callPhoto.src = photo;
+        el.callPhoto.alt = name;
+        el.callPhoto.hidden = false;
+      } else {
+        el.callPhoto.hidden = true;
+        el.callPhoto.removeAttribute("src");
+      }
+    }
+    if (el.callWho) el.callWho.hidden = !!photo;
+    if (el.callHint) {
+      el.callHint.textContent = c.avatarHint || "";
+      el.callHint.hidden = !!photo || !(c.avatarHint || "");
+    }
+  }
+
+  function showCall() {
+    callAnswered = false;
+    if (el.callBtns) el.callBtns.hidden = false;
+    if (el.callRetry) el.callRetry.hidden = true;
+    renderCall();
+    show(el.call);
+    /* the call rings in the same night sky, before anything opens */
+    document.body.classList.remove("is-tree", "is-countdown", "is-reveal", "is-scene");
+    stepAt = stepIndex("call");
+    paintPreviewBar();
+    startRing();
+  }
+
+  /* the line always sits on one line, whatever words he puts in content.json */
+  function fitFlash() {
+    if (!el.flashText) return;
+    var room = window.innerWidth - 48;
+    var size = Math.min(window.innerWidth * 0.098, 48);
+    el.flashText.style.fontSize = size + "px";
+    var guard = 0;
+    while (el.flashText.scrollWidth > room && size > 16 && guard < 40) {
+      size -= 1.5;
+      el.flashText.style.fontSize = size + "px";
+      guard++;
+    }
+  }
+
+  /* one line of light between answering and the numbers */
+  function showFlash(next) {
+    var f = cfg.flash || {};
+    var text = String(f.text || "").trim();
+    var hold = Math.max(300, Math.min(6000, Number(f.hold) || 1000));
+    if (!text || !el.flash) { next(); return; }
+    if (el.flashText) el.flashText.textContent = text;
+    el.flash.hidden = false;
+    fitFlash();
+    requestAnimationFrame(function () { el.flash.classList.add("on"); });
+    setTimeout(function () {
+      el.flash.classList.remove("on");
+      setTimeout(function () {
+        el.flash.hidden = true;
+        next();
+      }, 420);
+    }, hold);
+  }
+
+  function answerCall() {
+    if (callAnswered) return;
+    callAnswered = true;
+    stopRing();
+    if (el.callSub) el.callSub.textContent = (cfg.call && cfg.call.answered) || "";
+    if (el.callBtns) el.callBtns.hidden = true;
+    setTimeout(function () { showFlash(showNumbers); }, 520);
+  }
+
+  function declineCall() {
+    stopRing();
+    if (el.callSub) el.callSub.textContent = (cfg.call && cfg.call.declined) || "";
+    if (el.callBtns) el.callBtns.hidden = true;
+    if (el.callRetry) el.callRetry.hidden = false;
+  }
+
+  function retryCall() {
+    if (el.callRetry) el.callRetry.hidden = true;
+    if (el.callBtns) el.callBtns.hidden = false;
+    if (el.callSub) el.callSub.textContent = (cfg.call && cfg.call.ringing) || "";
+    startRing();
+  }
+
+  /* ---------------- the chat: this is how the letter arrives ---------------- */
+
+  var chatGen = 0;
+  var chatLines = [];
+
+  function chatMessages() {
+    var list = (cfg.chat && cfg.chat.messages) || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (typeof m === "string" && m.trim()) out.push(m.trim());
+      else if (m && m.text && String(m.text).trim()) out.push(String(m.text).trim());
+    }
+    return out;
+  }
+
+  function waDayLine() {
+    var day = document.createElement("div");
+    day.className = "wa-day";
+    day.textContent = (cfg.chat && cfg.chat.day) || "";
+    return day;
+  }
+
+  function showChat() {
+    var c = cfg.chat || {};
+    var name = callName();
+    if (el.waName) el.waName.textContent = name;
+    if (el.waAv) {
+      var av = String((cfg.call && cfg.call.avatar) || "").trim();
+      el.waAv.innerHTML = "";
+      if (av) {
+        var im = document.createElement("img");
+        im.src = av;
+        im.alt = "";
+        el.waAv.appendChild(im);
+        el.waAv.classList.add("has-img");
+      } else {
+        el.waAv.textContent = name.charAt(0).toUpperCase();
+        el.waAv.classList.remove("has-img");
+      }
+    }
+    if (el.waOnline) el.waOnline.textContent = c.online || "";
+    if (el.waPlaceholder) el.waPlaceholder.textContent = c.placeholder || "";
+    if (el.waOpen) {
+      el.waOpen.textContent = c.open || "";
+      el.waOpen.hidden = true;
+    }
+    if (el.waBody) {
+      el.waBody.innerHTML = "";
+      el.waBody.appendChild(waDayLine());
+    }
+    chatLines = chatMessages();
+    var anyPlaceholder = false;
+    for (var i = 0; i < chatLines.length; i++) if (isPlaceholder(chatLines[i])) anyPlaceholder = true;
+    if (el.waHint) el.waHint.hidden = !anyPlaceholder;
+
+    show(el.chat);
+    document.body.classList.remove("is-tree", "is-countdown", "is-reveal", "is-scene");
+    stepAt = stepIndex("chat");
+    paintPreviewBar();
+    runChat();
+  }
+
+  function bubble(text) {
+    var b = document.createElement("div");
+    b.className = "bub";
+    b.textContent = text;
+    if (el.waBody) {
+      el.waBody.appendChild(b);
+      el.waBody.scrollTop = el.waBody.scrollHeight;
+    }
+    return b;
+  }
+
+  function typing() {
+    var t = document.createElement("div");
+    t.className = "typ";
+    t.innerHTML = "<i></i><i></i><i></i>";
+    if (el.waBody) {
+      el.waBody.appendChild(t);
+      el.waBody.scrollTop = el.waBody.scrollHeight;
+    }
+    return t;
+  }
+
+  function runChat() {
+    var gen = ++chatGen;
+    var body = el.waBody;
+    if (!body) return;
+    var i = 0;
+
+    function step() {
+      if (gen !== chatGen) return;
+      if (i >= chatLines.length) { finishChat(gen); return; }
+      var wait = 760 + Math.random() * 380;
+      var t = typing();
+      setTimeout(function () {
+        if (gen !== chatGen) return;
+        t.remove();
+        var b = bubble("");
+        var txt = chatLines[i];
+        var k = 0;
+        (function type() {
+          if (gen !== chatGen) return;
+          k++;
+          b.textContent = txt.slice(0, k);
+          body.scrollTop = body.scrollHeight;
+          if (k < txt.length) setTimeout(type, 24);
+          else { i++; setTimeout(step, 320); }
+        })();
+      }, wait);
+    }
+
+    if (!chatLines.length) { finishChat(gen); return; }
+    step();
+  }
+
+  function finishChat(gen) {
+    if (gen !== chatGen) return;
+    if (el.waOpen) el.waOpen.hidden = false;
+  }
+
+  /* a tap fills the whole chat at once for anyone who does not want to wait */
+  function chatSkip() {
+    if (!el.waOpen || !el.waOpen.hidden) return;
+    chatGen++;
+    if (el.waBody) {
+      el.waBody.innerHTML = "";
+      el.waBody.appendChild(waDayLine());
+      for (var i = 0; i < chatLines.length; i++) bubble(chatLines[i]);
+    }
+    if (el.waOpen) el.waOpen.hidden = false;
+  }
+
+  /* ---------------- the trailer, right before she writes back ---------------- */
+
+  var trGen = 0;
+  var trTimer = null;
+  var trAt = -1;
+  var trCards = [];
+
+  function trailerCards() {
+    var list = (cfg.trailer && cfg.trailer.cards) || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (typeof c === "string" && c.trim()) out.push({ text: c.trim(), img: "" });
+      else if (c && (c.text || c.t)) out.push({ text: String(c.text || c.t), img: String(c.img || "") });
+    }
+    return out;
+  }
+
+  /* reading time grows with the line: about four seconds for a short one,
+     more for a longer one, and a beat of black between the cards */
+  function readMs(text) {
+    var n = String(text || "").length;
+    return Math.min(11000, 4000 + Math.max(0, n - 18) * 95);
+  }
+
+  function showTrailer() {
+    var t = cfg.trailer || {};
+    var cards = trailerCards();
+    var anyPlaceholder = false;
+    for (var i = 0; i < cards.length; i++) if (isPlaceholder(cards[i].text)) anyPlaceholder = true;
+
+    if (el.tr) {
+      el.tr.innerHTML = "";
+      cards.forEach(function (card) {
+        var d = document.createElement("div");
+        d.className = "tr-card";
+        if (card.img) {
+          var im = document.createElement("img");
+          im.src = card.img;
+          im.alt = "";
+          d.appendChild(im);
+        }
+        var p = document.createElement("p");
+        p.textContent = card.text;
+        d.appendChild(p);
+        el.tr.appendChild(d);
+      });
+      var last = document.createElement("div");
+      last.className = "tr-card";
+      var lp = document.createElement("p");
+      var big = document.createElement("span");
+      big.className = "big";
+      big.textContent = t.big || "";
+      var sc = document.createElement("span");
+      sc.className = "sc";
+      sc.textContent = t.script || "";
+      lp.appendChild(big);
+      lp.appendChild(sc);
+      last.appendChild(lp);
+      el.tr.appendChild(last);
+    }
+
+    trCards = el.tr ? el.tr.querySelectorAll(".tr-card") : [];
+    trAt = -1;
+    trGen++;
+    if (trTimer) { clearTimeout(trTimer); trTimer = null; }
+    if (el.trNext) { el.trNext.textContent = t.next || ""; el.trNext.hidden = true; }
+    if (el.trSkip) el.trSkip.textContent = t.skip || "";
+    if (el.trHint) el.trHint.hidden = !anyPlaceholder;
+
+    show(el.trailer);
+    /* a dark room for the film, then the warm room of the note */
+    document.body.classList.remove("is-tree", "is-countdown", "is-reveal", "is-scene");
+    stepAt = stepIndex("trailer");
+    paintPreviewBar();
+    trailerStep();
+  }
+
+  function trailerStep() {
+    var gen = trGen;
+    if (trTimer) { clearTimeout(trTimer); trTimer = null; }
+    if (trAt >= 0 && trCards[trAt]) trCards[trAt].classList.remove("on");
+    trAt++;
+    if (trAt >= trCards.length) return;
+
+    var card = trCards[trAt];
+    var last = trAt === trCards.length - 1;
+    var line = card.querySelector("p") ? card.querySelector("p").textContent : "";
+
+    /* the beat of black between cards, then the card itself */
+    trTimer = setTimeout(function () {
+      if (gen !== trGen) return;
+      card.classList.add("on");
+      if (last) {
+        if (el.trSkip) el.trSkip.textContent = (cfg.trailer && cfg.trailer.end) || "";
+        trTimer = setTimeout(function () {
+          if (gen === trGen && el.trNext) el.trNext.hidden = false;
+        }, 2200);
+        return;
+      }
+      trTimer = setTimeout(function () {
+        if (gen === trGen) trailerStep();
+      }, readMs(line) + 900);
+    }, trAt === 0 ? 60 : 620);
+  }
+
+  function trailerTap() {
+    if (trAt >= trCards.length - 1) return;
+    trailerStep();
   }
 
   function buildQuestions() {
@@ -1208,22 +1672,18 @@
     sceneTimers = [];
   }
 
+  /* the letter opens straight from the chat: the old door scene is retired */
   function openLetter() {
     if (revealed) return;
     revealed = true;
-    if (timer) clearInterval(timer);
-    document.body.classList.remove("is-tree", "is-countdown");
+    if (timer) { clearInterval(timer); timer = null; }
+    document.body.classList.remove("is-tree", "is-countdown", "is-scene");
     document.body.classList.add("is-reveal");
     el.tree.hidden = true;
     el.countdown.hidden = true;
     if (window.__skyBurst) window.__skyBurst();
-
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !el.scene) {
-      showLetter();
-      return;
-    }
-    playScene();
+    show(el.reveal);
+    if (el.toScratch) el.toScratch.hidden = false;
   }
 
   function playScene() {
@@ -1746,7 +2206,7 @@
       primeAudio();
     });
     if (el.toScratch) el.toScratch.addEventListener("click", showScratch);
-    if (el.toNote) el.toNote.addEventListener("click", showNote);
+    if (el.toNote) el.toNote.addEventListener("click", showTrailer);
     if (el.noteForm) el.noteForm.addEventListener("submit", sendNote);
     if (el.noteBox) el.noteBox.addEventListener("input", noteSync);
     if (el.noteAgain) {
@@ -1760,6 +2220,19 @@
     }
     wireInstall();
     wireNumbers();
+    if (el.callYes) el.callYes.addEventListener("click", answerCall);
+    if (el.callNo) el.callNo.addEventListener("click", declineCall);
+    if (el.callRetry) el.callRetry.addEventListener("click", retryCall);
+    if (el.chat) el.chat.addEventListener("click", function (e) {
+      if (el.waOpen && !el.waOpen.hidden) return; /* the button has its own job */
+      chatSkip();
+    });
+    if (el.waOpen) el.waOpen.addEventListener("click", function (e) {
+      e.stopPropagation();
+      openLetter();
+    });
+    if (el.tr) el.tr.addEventListener("click", trailerTap);
+    if (el.trNext) el.trNext.addEventListener("click", showNote);
     registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {
@@ -1774,7 +2247,7 @@
       e.stopPropagation();
       /* a last retry on the way to the letter, still after the gift is open */
       primeAudio();
-      openLetter();
+      showChat();
     });
     if (el.memView) el.memView.addEventListener("click", closeMemory);
     buildKeypad();
@@ -1808,12 +2281,15 @@
   var STEPS = [
     { key: "countdown", name: "العد التنازلي" },
     { key: "gate", name: "صندوق الهدية والكود" },
+    { key: "call", name: "المكالمة" },
     { key: "numbers", name: "الأرقام" },
     { key: "ask", name: "السؤالين" },
     { key: "tree", name: "الشجرة (مطفية)" },
     { key: "lit", name: "الشجرة (منوّرة)" },
-    { key: "1", name: "سانتا والباب والرسالة" },
+    { key: "chat", name: "الشات (وصول الرسالة)" },
+    { key: "1", name: "الرسالة" },
     { key: "scratch", name: "الكارت الأخير" },
+    { key: "trailer", name: "التريلر" },
     { key: "note", name: "خانة الكلام" }
   ];
   var stepAt = 0;
@@ -1884,6 +2360,16 @@
     gateCode = "";
     el.gateWrong.hidden = true;
     numAt = 0;
+    stopRing();
+    chatGen++;
+    trGen++;
+    if (trTimer) { clearTimeout(trTimer); trTimer = null; }
+    callAnswered = false;
+    if (el.callBtns) el.callBtns.hidden = false;
+    if (el.callRetry) el.callRetry.hidden = true;
+    if (el.waOpen) el.waOpen.hidden = true;
+    if (el.trNext) el.trNext.hidden = true;
+    if (el.flash) { el.flash.hidden = true; el.flash.classList.remove("on"); }
   }
 
   function routeStep(key, first) {
@@ -1893,7 +2379,10 @@
     loadPrivate().then(function () {
       if (key === "countdown") { startCountdown(); return; }
       if (key === "gate") { showGate(); return; }
+      if (key === "call") { showCall(); return; }
       if (key === "numbers") { showNumbers(); return; }
+      if (key === "chat") { showChat(); return; }
+      if (key === "trailer") { showTrailer(); return; }
       if (key === "ask") { startQuestions(); return; }
       if (key === "tree") { showTree(); return; }
       if (key === "lit") { showTree(); lightTree(); return; }

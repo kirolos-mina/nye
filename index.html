@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:wght@300;400;500&family=Great+Vibes&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body class="is-tree">
 
@@ -49,6 +49,31 @@
     <div class="keypad" id="keypad"></div>
   </section>
 
+
+  <!-- 0a. the call: she has to answer it before anything else opens -->
+  <section id="call" class="screen call-screen" hidden>
+    <div class="call">
+      <p class="call-top" id="call-top">مكالمة واردة</p>
+
+      <div class="call-mid">
+        <div class="call-av" id="call-av">
+          <span class="rg"></span><span class="rg"></span><span class="rg"></span>
+          <img id="call-photo" alt="" hidden>
+          <span class="who" id="call-who">ك</span>
+        </div>
+        <p class="call-name" id="call-name">كيرلس</p>
+        <p class="call-sub" id="call-sub">بترن…</p>
+        <p class="call-hint" id="call-hint" hidden>صورتك هنا</p>
+      </div>
+
+      <div class="call-btns" id="call-btns">
+        <button class="cbtn no" id="call-no" type="button"><span>&#10005;</span><i>رفض</i></button>
+        <button class="cbtn yes" id="call-yes" type="button"><span>&#9990;</span><i>رد</i></button>
+      </div>
+      <button class="ghost-btn" id="call-retry" type="button" hidden>جرّبي تاني</button>
+    </div>
+  </section>
+
   <!-- 0a. the numbers: their year, one card at a time -->
   <section id="numbers" class="screen numbers" hidden>
     <p class="year" id="num-year">2026</p>
@@ -76,6 +101,21 @@
   <!-- 0c. the end of the road -->
   <section id="refused" class="screen refused" hidden>
     <p class="refused-text" id="refused-text">طب مفيش هدية</p>
+  </section>
+
+
+  <!-- 0d. the letter arrives as a chat -->
+  <section id="chat" class="screen chat-screen" hidden>
+    <div class="wa">
+      <div class="wa-head">
+        <span class="wa-av" id="wa-av">ك</span>
+        <div><b id="wa-name">كيرلس</b><i id="wa-online">متصل دلوقتي</i></div>
+      </div>
+      <div class="wa-body" id="wa-body"></div>
+      <div class="wa-foot"><span id="wa-placeholder">اكتب رسالة…</span><b>&#10148;</b></div>
+    </div>
+    <p class="wa-hint" id="wa-hint" hidden>نص مؤقت</p>
+    <button id="wa-open" class="gold-btn" type="button" hidden>افتحي الرسالة</button>
   </section>
 
   <!-- 1. the tree: dark red and gold, she taps and it lights up -->
@@ -151,6 +191,15 @@
     <button id="sc-again" class="ghost-btn" type="button" hidden>من الأول</button>
   </section>
 
+
+  <!-- 5b. the trailer, right before she writes back -->
+  <section id="trailer" class="screen trailer-screen" hidden>
+    <div class="tr" id="tr"></div>
+    <p class="tr-skip" id="tr-skip">دوسي على الشاشة تقدّمي</p>
+    <p class="wa-hint" id="tr-hint" hidden>نص مؤقت</p>
+    <button id="tr-next" class="gold-btn" type="button" hidden>كمّلي</button>
+  </section>
+
   <!-- 5. the note: she writes back and it lands in his inbox -->
   <section id="note" class="screen note-screen" hidden>
     <span class="gold-rule note-rule" aria-hidden="true"><i></i></span>
@@ -166,6 +215,11 @@
   </section>
 
 </main>
+
+<!-- the beat between answering the call and the numbers: one calligraphic line -->
+<div id="flash" class="flash" hidden aria-hidden="true">
+  <p class="flash-text" id="flash-text">Happy New Year</p>
+</div>
 
 <!-- how to put it on the home screen, when the browser will not ask by itself -->
 <div id="install-sheet" class="sheet" hidden>
@@ -317,6 +371,6 @@
 
 <div id="yt" class="yt" aria-hidden="true"></div>
 
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
