@@ -144,7 +144,6 @@
     noteHint: document.getElementById("note-hint"),
     noteAgain: document.getElementById("note-again"),
     install: document.getElementById("install"),
-    notify: document.getElementById("notify"),
     installSheet: document.getElementById("install-sheet"),
     sheetTitle: document.getElementById("sheet-title"),
     sheetSteps: document.getElementById("sheet-steps"),
@@ -242,7 +241,6 @@
     renderScratch();
     renderNote();
     showInstallChip();
-    paintNotify();
     renderSongLink();
     setupMusic();
   }
@@ -1597,127 +1595,6 @@
     showInstallChip();
   }
 
-  /* ---------------- the midnight notification ---------------- */
-
-  var pushReady = false;
-  var pushInitFailed = false;
-  var pushAsked = false;
-  var pushSDK = null;
-  var finishPushAttempt = null;
-
-  function notifyLabel(text, disabled) {
-    if (!el.notify) return;
-    el.notify.textContent = text;
-    el.notify.disabled = !!disabled;
-  }
-
-  function pushIsSubscribed() {
-    var sub = pushSDK && pushSDK.User && pushSDK.User.PushSubscription;
-    return !!(sub && sub.id && sub.optedIn);
-  }
-
-  function paintNotify() {
-    var p = cfg.push || {};
-    if (!el.notify) return;
-    var state = (window.Notification && window.Notification.permission) || "default";
-    var subscribed = state === "granted" && pushIsSubscribed();
-    el.notify.hidden = false;
-    el.notify.classList.toggle("is-on", subscribed);
-    el.notify.title = p.hint || "";
-    if (subscribed) notifyLabel(p.done || "الإشعارات شغالة ✓", true);
-    else if (!window.isSecureContext || !("serviceWorker" in navigator) ||
-             !("PushManager" in window) || !window.Notification ||
-             (pushReady && pushSDK.Notifications && pushSDK.Notifications.isPushSupported &&
-              !pushSDK.Notifications.isPushSupported())) {
-      notifyLabel("الإشعارات مش متاحة في المتصفح ده", true);
-    }
-    else if (state === "denied") notifyLabel(p.denied || "الإشعارات مقفولة من إعدادات المتصفح", true);
-    else if (pushInitFailed) notifyLabel("الإشعارات ما اتحمّلتش، دوسي لإعادة المحاولة", false);
-    else if (!pushReady || pushAsked) notifyLabel(p.waiting || "بجهّز الإشعارات…", true);
-    else notifyLabel(p.label || "فعّلي الإشعارات", false);
-  }
-
-  function wirePush() {
-    var p = cfg.push || {};
-    var initFailed = function () {
-      window.clearTimeout(initGuard);
-      pushInitFailed = true;
-      paintNotify();
-    };
-    var initGuard = window.setTimeout(initFailed, 12000);
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    if (!p.appId) initFailed();
-    else window.OneSignalDeferred.push(function (OneSignal) {
-      return Promise.resolve().then(function () { return OneSignal.init({
-        appId: p.appId,
-        safari_web_id: p.safariWebId || undefined,
-        serviceWorkerPath: "sw.js",
-        serviceWorkerParam: { scope: "./" },
-        notifyButton: { enable: false },
-        promptOptions: { slidedown: { enabled: false } },
-        welcomeNotification: { disable: true },
-        allowLocalhostAsSecureOrigin: true
-      }); }).then(function () {
-        var sub = OneSignal.User && OneSignal.User.PushSubscription;
-        if (!sub || typeof sub.optIn !== "function") { initFailed(); return; }
-        window.clearTimeout(initGuard);
-        pushSDK = OneSignal;
-        pushReady = true;
-        pushInitFailed = false;
-        var handlePushChange = function () {
-          var denied = window.Notification && window.Notification.permission === "denied";
-          if (finishPushAttempt && (pushIsSubscribed() || denied)) finishPushAttempt();
-          else paintNotify();
-        };
-        if (sub.addEventListener) sub.addEventListener("change", handlePushChange);
-        if (OneSignal.Notifications && OneSignal.Notifications.addEventListener) {
-          OneSignal.Notifications.addEventListener("permissionChange", handlePushChange);
-        }
-        paintNotify();
-      }).catch(initFailed);
-    });
-
-    if (el.notify) {
-      el.notify.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (pushInitFailed) { window.location.reload(); return; }
-        var sub = pushSDK && pushSDK.User && pushSDK.User.PushSubscription;
-        if (!sub || !sub.optIn || pushAsked || pushIsSubscribed()) return;
-        pushAsked = true;
-        paintNotify();
-        var settled = false;
-        var settle = function () {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(guard);
-          finishPushAttempt = null;
-          pushAsked = false;
-          paintNotify();
-        };
-        finishPushAttempt = settle;
-        /* Permission can arrive before the subscription ID. If registration
-           stalls or the prompt is dismissed, allow another try after 12s. */
-        var guard = window.setTimeout(settle, 12000);
-        try {
-          /* optIn only clears the opt-out flag when permission is already
-             granted. With no token, run the SDK's registration path again. */
-          var needsRegistration = !sub.token && window.Notification &&
-                                  window.Notification.permission === "granted";
-          var notifications = pushSDK.Notifications;
-          var attempt = needsRegistration && notifications &&
-                        typeof notifications.requestPermission === "function"
-                        ? notifications.requestPermission() : sub.optIn();
-          Promise.resolve(attempt).then(function () {
-            if (pushIsSubscribed() || (window.Notification && window.Notification.permission === "denied")) settle();
-          }, settle);
-        } catch (err) {
-          settle();
-        }
-      });
-    }
-  }
-
   function registerSW() {
     if (!("serviceWorker" in navigator)) return;
     var https = location.protocol === "https:";
@@ -1750,7 +1627,6 @@
       });
     }
     wireInstall();
-    wirePush();
     registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {

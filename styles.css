@@ -2121,10 +2121,4 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 
 .sheet .gold-btn { margin: 0; }
 
-/* the notification chip sits under the install chip */
-.notify-chip.is-on {
-  color: rgba(233, 207, 154, 0.55);
-  border-color: rgba(233, 207, 154, 0.16);
-}
-
 .install-chip[disabled] { cursor: default; }
