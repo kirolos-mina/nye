@@ -477,7 +477,9 @@
 
   /* ---------------- music ---------------- */
   /* The song is the official upload, played from YouTube's own embed.
-     The countdown is silent. Outside it, the first touch can start playback. */
+     Everything before the gift is silent: the countdown, the code, the numbers
+     and the two questions never start it. It starts on her tap on the tree,
+     the first gesture after the questions, and stays on to the last screen. */
 
   var musicAvailable = false;
   var ytId = "";
@@ -497,7 +499,7 @@
     if (hasYt) {
       musicAvailable = true;
       ytId = String(song.youtubeId).trim();
-      armSong();
+      /* the player is loaded silent and unstarted; nothing plays yet */
       loadYouTubeApi();
       return;
     }
@@ -508,19 +510,12 @@
       audio.src = song.src;
       audio.loop = true;
       audio.preload = "none";
-      armSong();
     }
   }
 
-  /* Keep the normal first-gesture behavior after the countdown. */
-  function armSong() {
-    var go = function () { startSong(); };
-    document.addEventListener("pointerdown", go, true);
-    document.addEventListener("touchstart", go, true);
-    document.addEventListener("mousedown", go, true);
-    document.addEventListener("click", go, true);
-    document.addEventListener("keydown", go, true);
-  }
+  /* There is deliberately no first-touch listener anywhere: before the gift is
+     opened every tap must stay silent. The one place that starts the song is
+     her tap on the tree (lightTree), which comes after the questions. */
 
   function playerState() {
     var st = -1;
@@ -652,7 +647,7 @@
     ytBooted = false;
   }
 
-  /* kept for the taps that already existed: the gate, the tree */
+  /* the one call that starts the song: her tap on the tree, after the questions */
   function primeAudio() { startSong(); }
 
   /* ---------------- flow ---------------- */
@@ -782,7 +777,6 @@
   function checkGate() {
     if (!gateLocked()) return;
     if (gateMatches(gateCode)) {
-      primeAudio();
       notifyGateOpen();
       el.gate.classList.add("opened");
       /* her words, the questions and the memories are only fetched now */
@@ -1741,7 +1735,13 @@
     endAt = new Date(cfg.meta.newYear).getTime();
     if (isNaN(endAt)) endAt = new Date("2027-01-01T00:00:00+02:00").getTime();
 
-    el.tree.addEventListener("click", lightTree);
+    /* her tap on the tree is the first sound in the whole site: it comes after
+       the questions. A tap here also retries the song if a browser blocked the
+       first attempt. */
+    el.tree.addEventListener("click", function () {
+      lightTree();
+      primeAudio();
+    });
     if (el.toScratch) el.toScratch.addEventListener("click", showScratch);
     if (el.toNote) el.toNote.addEventListener("click", showNote);
     if (el.noteForm) el.noteForm.addEventListener("submit", sendNote);
@@ -1769,6 +1769,8 @@
     }
     el.toCountdown.addEventListener("click", function (e) {
       e.stopPropagation();
+      /* a last retry on the way to the letter, still after the gift is open */
+      primeAudio();
       openLetter();
     });
     if (el.memView) el.memView.addEventListener("click", closeMemory);

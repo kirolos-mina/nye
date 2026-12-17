@@ -333,10 +333,16 @@ main {
 .num-hint {
   margin: 16px 0 0;
   font-family: var(--ui);
-  font-size: 12.5px;
-  letter-spacing: 0.03em;
-  color: var(--ink-soft);
-  animation: breathe 3s ease-in-out infinite;
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  color: rgba(246, 236, 214, 0.9);
+  animation: breatheSoft 3.6s ease-in-out infinite;
+}
+
+/* a breath, never a fade: the line stays readable at its dimmest */
+@keyframes breatheSoft {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
 }
 
 /* ---------- reveal ---------- */
