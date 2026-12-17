@@ -471,8 +471,7 @@
 
   /* ---------------- music ---------------- */
   /* The song is the official upload, played from YouTube's own embed.
-     It starts on her very first touch anywhere on the page and never stops:
-     no button, no second tap. */
+     The countdown is silent. Outside it, the first touch can start playback. */
 
   var musicAvailable = false;
   var ytId = "";
@@ -507,7 +506,7 @@
     }
   }
 
-  /* her first tap, click, or key anywhere starts it */
+  /* Keep the normal first-gesture behavior after the countdown. */
   function armSong() {
     var go = function () { startSong(); };
     document.addEventListener("pointerdown", go, true);
@@ -525,7 +524,7 @@
 
   /* every tap tries again until it is actually playing; three tries at most */
   function startSong() {
-    if (!musicAvailable) return;
+    if (!musicAvailable || !el.countdown.hidden) return;
     if (audio) {
       if (songStarted) return;
       songStarted = true;
@@ -633,6 +632,18 @@
         }
       });
     } catch (e) { ytPlayer = null; }
+  }
+
+  function stopSongForCountdown() {
+    if (!songStarted) return;
+    songStarted = false;
+    songTries = 0;
+    if (audio) { audio.pause(); }
+    if (ytFrame && ytFrame.parentNode) ytFrame.parentNode.removeChild(ytFrame);
+    ytFrame = null;
+    ytPlayer = null;
+    ytReady = false;
+    ytBooted = false;
   }
 
   /* kept for the taps that already existed: the gate, the tree */
@@ -1019,6 +1030,7 @@
     el.tree.hidden = true;
     el.scene.hidden = true;
     show(el.countdown);
+    stopSongForCountdown();
     tick();
     if (timer) clearInterval(timer);
     timer = setInterval(tick, 1000);
@@ -1588,6 +1600,7 @@
   /* ---------------- the midnight notification ---------------- */
 
   var pushReady = false;
+  var pushInitFailed = false;
   var pushAsked = false;
   var pushSDK = null;
   var finishPushAttempt = null;
@@ -1606,27 +1619,36 @@
   function paintNotify() {
     var p = cfg.push || {};
     if (!el.notify) return;
-    if (!pushReady) {
-      el.notify.hidden = true;
-      return;
-    }
     var state = (window.Notification && window.Notification.permission) || "default";
     var subscribed = state === "granted" && pushIsSubscribed();
     el.notify.hidden = false;
     el.notify.classList.toggle("is-on", subscribed);
     el.notify.title = p.hint || "";
     if (subscribed) notifyLabel(p.done || "الإشعارات شغالة ✓", true);
-    else if (state === "denied") notifyLabel(p.denied || "", true);
-    else if (pushAsked) notifyLabel(p.waiting || "بجهّز الإشعارات…", true);
+    else if (!window.isSecureContext || !("serviceWorker" in navigator) ||
+             !("PushManager" in window) || !window.Notification ||
+             (pushReady && pushSDK.Notifications && pushSDK.Notifications.isPushSupported &&
+              !pushSDK.Notifications.isPushSupported())) {
+      notifyLabel("الإشعارات مش متاحة في المتصفح ده", true);
+    }
+    else if (state === "denied") notifyLabel(p.denied || "الإشعارات مقفولة من إعدادات المتصفح", true);
+    else if (pushInitFailed) notifyLabel("الإشعارات ما اتحمّلتش، دوسي لإعادة المحاولة", false);
+    else if (!pushReady || pushAsked) notifyLabel(p.waiting || "بجهّز الإشعارات…", true);
     else notifyLabel(p.label || "فعّلي الإشعارات", false);
   }
 
   function wirePush() {
     var p = cfg.push || {};
-    if (!p.appId) return;
+    var initFailed = function () {
+      window.clearTimeout(initGuard);
+      pushInitFailed = true;
+      paintNotify();
+    };
+    var initGuard = window.setTimeout(initFailed, 12000);
     window.OneSignalDeferred = window.OneSignalDeferred || [];
-    window.OneSignalDeferred.push(function (OneSignal) {
-      OneSignal.init({
+    if (!p.appId) initFailed();
+    else window.OneSignalDeferred.push(function (OneSignal) {
+      return Promise.resolve().then(function () { return OneSignal.init({
         appId: p.appId,
         safari_web_id: p.safariWebId || undefined,
         serviceWorkerPath: "sw.js",
@@ -1635,27 +1657,31 @@
         promptOptions: { slidedown: { enabled: false } },
         welcomeNotification: { disable: true },
         allowLocalhostAsSecureOrigin: true
-      }).then(function () {
+      }); }).then(function () {
+        var sub = OneSignal.User && OneSignal.User.PushSubscription;
+        if (!sub || typeof sub.optIn !== "function") { initFailed(); return; }
+        window.clearTimeout(initGuard);
         pushSDK = OneSignal;
         pushReady = true;
+        pushInitFailed = false;
         var handlePushChange = function () {
           var denied = window.Notification && window.Notification.permission === "denied";
           if (finishPushAttempt && (pushIsSubscribed() || denied)) finishPushAttempt();
           else paintNotify();
         };
-        var sub = OneSignal.User && OneSignal.User.PushSubscription;
-        if (sub && sub.addEventListener) sub.addEventListener("change", handlePushChange);
+        if (sub.addEventListener) sub.addEventListener("change", handlePushChange);
         if (OneSignal.Notifications && OneSignal.Notifications.addEventListener) {
           OneSignal.Notifications.addEventListener("permissionChange", handlePushChange);
         }
         paintNotify();
-      }).catch(function () {});
+      }).catch(initFailed);
     });
 
     if (el.notify) {
       el.notify.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
+        if (pushInitFailed) { window.location.reload(); return; }
         var sub = pushSDK && pushSDK.User && pushSDK.User.PushSubscription;
         if (!sub || !sub.optIn || pushAsked || pushIsSubscribed()) return;
         pushAsked = true;
