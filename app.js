@@ -1646,12 +1646,22 @@
         if (!OS || !OS.Notifications || pushAsked) return;
         pushAsked = true;
         notifyLabel((cfg.push && cfg.push.waiting) || "", true);
+        /* the prompt can be dismissed, or never answer at all: either way the
+           chip must come back to a real state instead of waiting forever */
+        var settled = false;
+        var settle = function () {
+          if (settled) return;
+          settled = true;
+          pushAsked = false;
+          paintNotify();
+        };
+        var guard = window.setTimeout(settle, 12000);
         OS.Notifications.requestPermission().then(function () {
-          pushAsked = false;
-          paintNotify();
+          window.clearTimeout(guard);
+          settle();
         }).catch(function () {
-          pushAsked = false;
-          paintNotify();
+          window.clearTimeout(guard);
+          settle();
         });
       });
     }
