@@ -477,9 +477,9 @@
 
   /* ---------------- music ---------------- */
   /* The song is the official upload, played from YouTube's own embed.
-     Everything before the gift is silent: the countdown, the code, the numbers
-     and the two questions never start it. It starts on her tap on the tree,
-     the first gesture after the questions, and stays on to the last screen. */
+     Everything before the questions is silent: the countdown, the code and the
+     numbers never start it. It starts on the tap that answers the questions and
+     moves her on to the gift, and stays on to the last screen. */
 
   var musicAvailable = false;
   var ytId = "";
@@ -513,9 +513,10 @@
     }
   }
 
-  /* There is deliberately no first-touch listener anywhere: before the gift is
-     opened every tap must stay silent. The one place that starts the song is
-     her tap on the tree (lightTree), which comes after the questions. */
+  /* There is deliberately no first-touch listener anywhere: before the questions
+     are answered every tap stays silent. The start is her tap on "يلا بينا"
+     (nextQuestions); the tree and the way on to the letter retry it if a device
+     refused the first attempt. */
 
   function playerState() {
     var st = -1;
@@ -647,7 +648,7 @@
     ytBooted = false;
   }
 
-  /* the one call that starts the song: her tap on the tree, after the questions */
+  /* starts the song from a real gesture after the questions, and retries later */
   function primeAudio() { startSong(); }
 
   /* ---------------- flow ---------------- */
@@ -998,6 +999,9 @@
 
     var allYes = answers.every(function (a) { return a === "yes"; });
     if (allYes) {
+      /* her tap on "يلا بينا" is the last gesture of the questions and the first
+         moment of the gift: the song starts here, inside that tap */
+      primeAudio();
       celebrate();
       setTimeout(showTree, 1500);
       return;
@@ -1735,9 +1739,8 @@
     endAt = new Date(cfg.meta.newYear).getTime();
     if (isNaN(endAt)) endAt = new Date("2027-01-01T00:00:00+02:00").getTime();
 
-    /* her tap on the tree is the first sound in the whole site: it comes after
-       the questions. A tap here also retries the song if a browser blocked the
-       first attempt. */
+    /* her tap on the tree retries the song if a browser blocked the first
+       attempt on the questions */
     el.tree.addEventListener("click", function () {
       lightTree();
       primeAudio();
