@@ -18,7 +18,7 @@
     "script1": "Type the password",
     "script2": "to open your gift",
     "open": "Open",
-    "hint": "",
+    "hint": "اكتبي الكود اللي في الرسالة",
     "passwordHash": "5313e5bf17148de844ff74be3663d47c6e361ca469b30a36337701233c89a15e",
     "wrong": "الكود مش مظبوط 🤍 جرّبي تاني"
   },
@@ -49,7 +49,8 @@
     "script": "Dodo",
     "skip": "دوسي على الشاشة تقدّمي",
     "end": "خلص",
-    "next": "كمّلي"
+    "next": "كمّلي",
+    "note": ""
   },
   "numbers": [
     {

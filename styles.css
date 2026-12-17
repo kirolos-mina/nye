@@ -1131,6 +1131,11 @@ body.is-tree .aura {
   transition: opacity 1s ease, color 0.6s ease;
 }
 
+/* the first line is a tap: it breathes until she touches the tree */
+.tree-hint:not(.is-gifts):not(.is-quiet):not(.gone) {
+  animation: breatheSoft 3.6s ease-in-out infinite;
+}
+
 .tree-hint.gone { opacity: 0.3; }
 
 /* after the tree lights: the gifts hold messages */
@@ -1396,8 +1401,10 @@ body.is-tree .aura {
 .mem-hint {
   margin: 0;
   font-family: var(--ui);
-  font-size: 12px;
-  color: rgba(244, 238, 226, 0.5);
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  color: rgba(246, 236, 214, 0.9);
+  animation: breatheSoft 3.6s ease-in-out infinite;
 }
 
 /* ==========================================================
@@ -1787,8 +1794,10 @@ body.is-tree .aura {
 .gate-hint {
   margin: 14px 0 0;
   font-family: var(--ui);
-  font-size: 13px;
-  color: rgba(246, 232, 208, 0.66);
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  color: rgba(246, 236, 214, 0.9);
+  animation: breatheSoft 3.6s ease-in-out infinite;
 }
 
 .gate-hint[hidden] { display: none; }
@@ -2036,12 +2045,14 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 .sc-hint {
   margin: 12px 0 0;
   font-family: var(--ui);
-  font-size: 12.5px;
-  color: var(--ink-soft);
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  color: rgba(246, 236, 214, 0.9);
+  animation: breatheSoft 3.6s ease-in-out infinite;
   transition: opacity 0.5s ease;
 }
 
-.sc-hint.gone { opacity: 0; }
+.sc-hint.gone { opacity: 0; animation: none; }
 
 .ghost-btn {
   margin: 22px 0 2px;
@@ -2588,10 +2599,19 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
   z-index: 2;
   margin: 0;
   font-family: var(--arabic);
-  font-size: 18.5px;
+  font-size: 19.5px;
   line-height: 1.95;
   color: var(--ink);
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  text-wrap: balance;
+}
+
+/* the emoji sit at full size without pushing the line apart */
+.tr-card .emo {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 1.12em;
+  line-height: 1;
+  vertical-align: -0.08em;
 }
 
 .tr-card img {
@@ -2623,8 +2643,10 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 .tr-skip {
   margin: 14px 0 0;
   font-family: var(--ui);
-  font-size: 12px;
-  color: rgba(244, 238, 226, 0.72);
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  color: rgba(246, 236, 214, 0.9);
+  animation: breatheSoft 3.6s ease-in-out infinite;
 }
 
 .trailer-screen .gold-btn { margin-top: 16px; }

@@ -71,6 +71,7 @@
       skip: "دوسي على الشاشة تقدّمي",
       end: "خلص",
       next: "كمّلي",
+      note: "",
       cards: []
     },
     reveal: {
@@ -1313,17 +1314,48 @@
     return out;
   }
 
+  /* emoji sit in their own span so they stay full size without stretching the line.
+     Built at runtime: a browser that cannot parse the pattern just gets plain text. */
+  var EMOJI_SPLIT = null;
+  var EMOJI_ONLY = null;
+  try {
+    EMOJI_SPLIT = new RegExp("([\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{2B00}-\\u{2BFF}\\u{FE0F}\\u{200D}]+)", "gu");
+    EMOJI_ONLY = new RegExp("^[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{2B00}-\\u{2BFF}\\u{FE0F}\\u{200D}]+$", "u");
+  } catch (e) {
+    EMOJI_SPLIT = null;
+    EMOJI_ONLY = null;
+  }
+
+  function paintTrailerLine(node, text) {
+    var src = String(text || "");
+    node.textContent = "";
+    if (!EMOJI_SPLIT || !EMOJI_ONLY) { node.textContent = src; return; }
+    var parts = src.split(EMOJI_SPLIT);
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      if (EMOJI_ONLY.test(parts[i])) {
+        var sp = document.createElement("span");
+        sp.className = "emo";
+        sp.textContent = parts[i];
+        node.appendChild(sp);
+      } else {
+        node.appendChild(document.createTextNode(parts[i]));
+      }
+    }
+  }
+
   /* reading time grows with the line: about four seconds for a short one,
      more for a longer one, and a beat of black between the cards */
   function readMs(text) {
     var n = String(text || "").length;
-    return Math.min(11000, 4000 + Math.max(0, n - 18) * 95);
+    return Math.min(12000, 4500 + Math.max(0, n - 16) * 110);
   }
 
   function showTrailer() {
     var t = cfg.trailer || {};
     var cards = trailerCards();
-    var anyPlaceholder = false;
+    var note = String(t.note || "").trim();
+    var anyPlaceholder = !!note;
     for (var i = 0; i < cards.length; i++) if (isPlaceholder(cards[i].text)) anyPlaceholder = true;
 
     if (el.tr) {
@@ -1338,7 +1370,7 @@
           d.appendChild(im);
         }
         var p = document.createElement("p");
-        p.textContent = card.text;
+        paintTrailerLine(p, card.text);
         d.appendChild(p);
         el.tr.appendChild(d);
       });
@@ -1363,7 +1395,10 @@
     if (trTimer) { clearTimeout(trTimer); trTimer = null; }
     if (el.trNext) { el.trNext.textContent = t.next || ""; el.trNext.hidden = true; }
     if (el.trSkip) el.trSkip.textContent = t.skip || "";
-    if (el.trHint) el.trHint.hidden = !anyPlaceholder;
+    if (el.trHint) {
+      el.trHint.textContent = note || "نص مؤقت";
+      el.trHint.hidden = !anyPlaceholder;
+    }
 
     show(el.trailer);
     /* a dark room for the film, then the warm room of the note */
@@ -1392,7 +1427,7 @@
         if (el.trSkip) el.trSkip.textContent = (cfg.trailer && cfg.trailer.end) || "";
         trTimer = setTimeout(function () {
           if (gen === trGen && el.trNext) el.trNext.hidden = false;
-        }, 2200);
+        }, 3000);
         return;
       }
       trTimer = setTimeout(function () {
@@ -1698,7 +1733,7 @@
     later(function () { el.scene.classList.remove("knocking"); }, 3150);
     later(function () { el.scene.classList.add("open"); }, 3100);
     later(function () { el.scene.classList.add("handoff"); }, 3500);
-    later(showLetter, 5750);
+    later(openLetter, 5750);
     later(function () { el.scene.classList.add("leaving"); }, 5500);
     later(function () {
       el.scene.hidden = true;
@@ -1713,7 +1748,14 @@
     clearSceneTimers();
     el.scene.hidden = true;
     document.body.classList.remove("is-scene");
-    showLetter();
+    openLetter();
+  }
+
+  /* Santa knocks and opens the way in; the chat is the message itself */
+  function startScene() {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !el.scene) { openLetter(); return; }
+    playScene();
   }
 
   function showLetter() {
@@ -2229,7 +2271,7 @@
     });
     if (el.waOpen) el.waOpen.addEventListener("click", function (e) {
       e.stopPropagation();
-      openLetter();
+      startScene();
     });
     if (el.tr) el.tr.addEventListener("click", trailerTap);
     if (el.trNext) el.trNext.addEventListener("click", showNote);
@@ -2287,7 +2329,8 @@
     { key: "tree", name: "الشجرة (مطفية)" },
     { key: "lit", name: "الشجرة (منوّرة)" },
     { key: "chat", name: "الشات (وصول الرسالة)" },
-    { key: "1", name: "الرسالة" },
+    { key: "1", name: "سانتا والباب" },
+    { key: "letter", name: "الرسالة" },
     { key: "scratch", name: "الكارت الأخير" },
     { key: "trailer", name: "التريلر" },
     { key: "note", name: "خانة الكلام" }
@@ -2382,6 +2425,8 @@
       if (key === "call") { showCall(); return; }
       if (key === "numbers") { showNumbers(); return; }
       if (key === "chat") { showChat(); return; }
+      if (key === "letter") { openLetter(); return; }
+      if (key === "1") { startScene(); return; }
       if (key === "trailer") { showTrailer(); return; }
       if (key === "ask") { startQuestions(); return; }
       if (key === "tree") { showTree(); return; }
