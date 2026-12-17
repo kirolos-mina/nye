@@ -1589,6 +1589,8 @@
 
   var pushReady = false;
   var pushAsked = false;
+  var pushSDK = null;
+  var finishPushAttempt = null;
 
   function notifyLabel(text, disabled) {
     if (!el.notify) return;
@@ -1596,22 +1598,26 @@
     el.notify.disabled = !!disabled;
   }
 
+  function pushIsSubscribed() {
+    var sub = pushSDK && pushSDK.User && pushSDK.User.PushSubscription;
+    return !!(sub && sub.id && sub.optedIn);
+  }
+
   function paintNotify() {
     var p = cfg.push || {};
     if (!el.notify) return;
-    /* nothing to offer until OneSignal is on the page with an app id */
     if (!pushReady) {
       el.notify.hidden = true;
       return;
     }
-    /* the browser's own answer is the one that matters, and it never changes
-       back by itself: once she says no, the button says so instead of pretending */
     var state = (window.Notification && window.Notification.permission) || "default";
+    var subscribed = state === "granted" && pushIsSubscribed();
     el.notify.hidden = false;
-    el.notify.classList.toggle("is-on", state === "granted");
+    el.notify.classList.toggle("is-on", subscribed);
     el.notify.title = p.hint || "";
-    if (state === "granted") notifyLabel(p.done || "الإشعارات شغالة ✓", true);
+    if (subscribed) notifyLabel(p.done || "الإشعارات شغالة ✓", true);
     else if (state === "denied") notifyLabel(p.denied || "", true);
+    else if (pushAsked) notifyLabel(p.waiting || "بجهّز الإشعارات…", true);
     else notifyLabel(p.label || "فعّلي الإشعارات", false);
   }
 
@@ -1630,39 +1636,50 @@
         welcomeNotification: { disable: true },
         allowLocalhostAsSecureOrigin: true
       }).then(function () {
+        pushSDK = OneSignal;
         pushReady = true;
+        var handlePushChange = function () {
+          var denied = window.Notification && window.Notification.permission === "denied";
+          if (finishPushAttempt && (pushIsSubscribed() || denied)) finishPushAttempt();
+          else paintNotify();
+        };
+        var sub = OneSignal.User && OneSignal.User.PushSubscription;
+        if (sub && sub.addEventListener) sub.addEventListener("change", handlePushChange);
+        if (OneSignal.Notifications && OneSignal.Notifications.addEventListener) {
+          OneSignal.Notifications.addEventListener("permissionChange", handlePushChange);
+        }
         paintNotify();
       }).catch(function () {});
-      if (OneSignal.Notifications && OneSignal.Notifications.addEventListener) {
-        OneSignal.Notifications.addEventListener("permissionChange", function () { paintNotify(); });
-      }
     });
 
     if (el.notify) {
       el.notify.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
-        var OS = window.OneSignal;
-        if (!OS || !OS.Notifications || pushAsked) return;
+        var sub = pushSDK && pushSDK.User && pushSDK.User.PushSubscription;
+        if (!sub || !sub.optIn || pushAsked || pushIsSubscribed()) return;
         pushAsked = true;
-        notifyLabel((cfg.push && cfg.push.waiting) || "", true);
-        /* the prompt can be dismissed, or never answer at all: either way the
-           chip must come back to a real state instead of waiting forever */
+        paintNotify();
         var settled = false;
         var settle = function () {
           if (settled) return;
           settled = true;
+          window.clearTimeout(guard);
+          finishPushAttempt = null;
           pushAsked = false;
           paintNotify();
         };
+        finishPushAttempt = settle;
+        /* Permission can arrive before the subscription ID. If registration
+           stalls or the prompt is dismissed, allow another try after 12s. */
         var guard = window.setTimeout(settle, 12000);
-        OS.Notifications.requestPermission().then(function () {
-          window.clearTimeout(guard);
+        try {
+          Promise.resolve(sub.optIn()).then(function () {
+            if (pushIsSubscribed() || (window.Notification && window.Notification.permission === "denied")) settle();
+          }, settle);
+        } catch (err) {
           settle();
-        }).catch(function () {
-          window.clearTimeout(guard);
-          settle();
-        });
+        }
       });
     }
   }
