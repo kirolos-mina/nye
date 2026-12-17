@@ -1700,7 +1700,15 @@
            stalls or the prompt is dismissed, allow another try after 12s. */
         var guard = window.setTimeout(settle, 12000);
         try {
-          Promise.resolve(sub.optIn()).then(function () {
+          /* optIn only clears the opt-out flag when permission is already
+             granted. With no token, run the SDK's registration path again. */
+          var needsRegistration = !sub.token && window.Notification &&
+                                  window.Notification.permission === "granted";
+          var notifications = pushSDK.Notifications;
+          var attempt = needsRegistration && notifications &&
+                        typeof notifications.requestPermission === "function"
+                        ? notifications.requestPermission() : sub.optIn();
+          Promise.resolve(attempt).then(function () {
             if (pushIsSubscribed() || (window.Notification && window.Notification.permission === "denied")) settle();
           }, settle);
         } catch (err) {
