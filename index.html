@@ -302,7 +302,22 @@
 
 <div id="yt" class="yt" aria-hidden="true"></div>
 
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script src="app.js?v=12"></script>
+<script>
+(function () {
+  var supported = (typeof PushSubscriptionOptions !== "undefined" &&
+    Object.prototype.hasOwnProperty.call(PushSubscriptionOptions.prototype, "applicationServerKey")) ||
+    (window.safari && window.safari.pushNotification);
+  if (!supported) return;
+  var sdk = document.createElement("script");
+  sdk.src = "OneSignalSDK.page.es6.js?v=160901";
+  sdk.onerror = function () {
+    var fallback = document.createElement("script");
+    fallback.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+    document.head.appendChild(fallback);
+  };
+  document.head.appendChild(sdk);
+})();
+</script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

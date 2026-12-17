@@ -3,7 +3,11 @@
 
 /* OneSignal's push worker lives inside this one, so a notification can wake
    the site without a second service worker fighting for the same scope */
-importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+try {
+  importScripts("./OneSignalSDK.sw.js?v=160901");
+} catch (err) {
+  importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+}
 
 var CACHE = "nye-shell-v3";
 var SHELL = [
