@@ -231,6 +231,114 @@ main {
   50% { transform: translateY(-2px); }
 }
 
+/* ---------- the numbers: their year, one card at a time ---------- */
+
+.numbers {
+  gap: 0;
+  padding: 46px 22px calc(30px + env(safe-area-inset-bottom));
+  touch-action: pan-y;
+}
+
+.numbers .year { margin-bottom: 22px; }
+
+.num-stage {
+  display: flex;
+  justify-content: center;
+  width: min(78vw, 322px);
+}
+
+.num-card {
+  position: relative;
+  width: 100%;
+  min-height: min(54vh, 306px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 30px 22px 26px;
+  border-radius: 22px;
+  border: 1px solid var(--gold-line);
+  background:
+    radial-gradient(120% 82% at 50% 0%, rgba(233, 207, 154, 0.11), rgba(233, 207, 154, 0) 64%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.062), rgba(255, 255, 255, 0.018));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 26px 54px -34px rgba(0, 0, 0, 0.95);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.num-card.in { animation: numIn 0.66s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+
+@keyframes numIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.975); }
+  to { opacity: 1; transform: none; }
+}
+
+/* the numeral is the whole point: Latin digits in the serif, the few Arabic
+   words in Amiri, both gold and glowing like the countdown's figures */
+.num-val {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  font-family: "Cormorant Garamond", "Amiri", "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 62px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(233, 207, 154, 0.32);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.num-rule {
+  display: block;
+  width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.72;
+}
+
+.num-label {
+  display: block;
+  max-width: 244px;
+  font-family: var(--arabic);
+  font-size: clamp(15px, 4.4vw, 18px);
+  line-height: 1.7;
+  color: rgba(244, 238, 226, 0.74);
+}
+
+.num-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 26px;
+}
+
+.num-dots .ndot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(233, 207, 154, 0.24);
+  transition: background 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.num-dots .ndot.on {
+  background: var(--gold);
+  transform: scale(1.3);
+  box-shadow: 0 0 10px rgba(233, 207, 154, 0.5);
+}
+
+.num-hint {
+  margin: 16px 0 0;
+  font-family: var(--ui);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+  animation: breathe 3s ease-in-out infinite;
+}
+
 /* ---------- reveal ---------- */
 
 .reveal {

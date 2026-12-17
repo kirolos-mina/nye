@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:wght@300;400;500&family=Great+Vibes&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body class="is-tree">
 
@@ -47,6 +47,22 @@
     <p class="gate-wrong" id="gate-wrong" hidden></p>
 
     <div class="keypad" id="keypad"></div>
+  </section>
+
+  <!-- 0a. the numbers: their year, one card at a time -->
+  <section id="numbers" class="screen numbers" hidden>
+    <p class="year" id="num-year">2026</p>
+
+    <div class="num-stage" id="num-stage">
+      <article class="num-card" id="num-card">
+        <span class="num-val" id="num-val"></span>
+        <span class="num-rule" aria-hidden="true"></span>
+        <span class="num-label" id="num-label"></span>
+      </article>
+    </div>
+
+    <div class="num-dots" id="num-dots" aria-hidden="true"></div>
+    <p class="num-hint" id="num-hint">دوسي عشان تكمّلي</p>
   </section>
 
   <!-- 0b. the two questions, on one page -->
@@ -301,6 +317,6 @@
 
 <div id="yt" class="yt" aria-hidden="true"></div>
 
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

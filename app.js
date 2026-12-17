@@ -41,6 +41,7 @@
       note: "",
       units: { days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية" }
     },
+    numbers: [],
     reveal: {
       script: "Happy New Year",
       title: "",
@@ -88,6 +89,13 @@
     gateHint: document.getElementById("gate-hint"),
     gateWrong: document.getElementById("gate-wrong"),
     keypad: document.getElementById("keypad"),
+    numbers: document.getElementById("numbers"),
+    numYear: document.getElementById("num-year"),
+    numCard: document.getElementById("num-card"),
+    numVal: document.getElementById("num-val"),
+    numLabel: document.getElementById("num-label"),
+    numDots: document.getElementById("num-dots"),
+    numHint: document.getElementById("num-hint"),
     ask: document.getElementById("ask"),
     askTitle: document.getElementById("ask-title"),
     askList: document.getElementById("ask-list"),
@@ -649,7 +657,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "ask", "refused", "tree", "countdown", "reveal", "scratch", "note"];
+  var SCREENS = ["gate", "numbers", "ask", "refused", "tree", "countdown", "reveal", "scratch", "note"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -779,7 +787,7 @@
       el.gate.classList.add("opened");
       /* her words, the questions and the memories are only fetched now */
       loadPrivate().then(function () {
-        setTimeout(startQuestions, 320);
+        setTimeout(showNumbers, 320);
       });
       return;
     }
@@ -816,6 +824,127 @@
   function startQuestions() {
     buildQuestions();
     show(el.ask);
+  }
+
+  /* ---------------- the numbers: their year, one card at a time ---------------- */
+
+  var numAt = 0;
+  var numSwipedAt = 0;
+
+  function numberList() {
+    var list = (cfg && cfg.numbers) || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (item && (item.value || item.label)) out.push(item);
+    }
+    return out;
+  }
+
+  /* every figure fills the card the same way: the longest line shrinks to fit,
+     a short one stays big */
+  function fitNumber() {
+    if (!el.numVal) return;
+    var room = el.numCard ? el.numCard.clientWidth - 44 : 0;
+    if (room <= 0) return;
+    var size = Math.min(window.innerWidth * 0.2, 74);
+    el.numVal.style.fontSize = size + "px";
+    var guard = 0;
+    while (el.numVal.scrollWidth > room + 1 && size > 24 && guard < 40) {
+      size -= 2;
+      el.numVal.style.fontSize = size + "px";
+      guard++;
+    }
+  }
+
+  function paintNumber() {
+    var list = numberList();
+    if (!list.length) return;
+    if (numAt < 0) numAt = 0;
+    if (numAt > list.length - 1) numAt = list.length - 1;
+    var item = list[numAt];
+    el.numVal.textContent = String(item.value || "");
+    el.numLabel.textContent = String(item.label || "");
+    var dots = "";
+    for (var i = 0; i < list.length; i++) {
+      dots += '<span class="ndot' + (i === numAt ? " on" : "") + '"></span>';
+    }
+    el.numDots.innerHTML = dots;
+    /* the same reveal every card: it comes up out of the dark once */
+    el.numCard.classList.remove("in");
+    void el.numCard.offsetWidth;
+    el.numCard.classList.add("in");
+    fitNumber();
+  }
+
+  function showNumbers() {
+    if (!numberList().length) { startQuestions(); return; }
+    numAt = 0;
+    show(el.numbers);
+    /* the numbers sit in the night sky, before the letter warms the room */
+    document.body.classList.remove("is-tree", "is-countdown", "is-reveal", "is-scene");
+    stepAt = stepIndex("numbers");
+    paintPreviewBar();
+    paintNumber();
+    setTimeout(fitNumber, 60);
+  }
+
+  /* forward past the last card is the way on to her two questions */
+  function numStep(delta) {
+    var list = numberList();
+    if (!list.length) return;
+    var to = numAt + delta;
+    if (to < 0) return;
+    if (to > list.length - 1) { startQuestions(); return; }
+    numAt = to;
+    paintNumber();
+  }
+
+  function wireNumbers() {
+    if (!el.numbers) return;
+
+    el.numbers.addEventListener("click", function () {
+      /* a swipe has already moved the story; the click it leaves behind must not */
+      if (Date.now() - numSwipedAt < 700) return;
+      numStep(1);
+    });
+
+    var from = null;
+    el.numbers.addEventListener("touchstart", function (e) {
+      var t = e.touches && e.touches[0];
+      from = t ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+
+    el.numbers.addEventListener("touchend", function (e) {
+      if (!from) return;
+      var t = (e.changedTouches && e.changedTouches[0]) || null;
+      var start = from;
+      from = null;
+      if (!t) return;
+      var dx = t.clientX - start.x;
+      var dy = t.clientY - start.y;
+      var ax = Math.abs(dx);
+      var ay = Math.abs(dy);
+      if (Math.max(ax, ay) < 34) return; /* too small to be a swipe: leave it to the tap */
+      numSwipedAt = Date.now();
+      if (ax >= ay) numStep(dx < 0 ? 1 : -1);
+      else numStep(dy < 0 ? 1 : -1);
+    }, { passive: true });
+
+    document.addEventListener("keydown", function (e) {
+      if (!el.numbers || el.numbers.hidden) return;
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowLeft") {
+        e.preventDefault();
+        numStep(1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        numStep(-1);
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      if (el.numbers && !el.numbers.hidden) fitNumber();
+    });
   }
 
   function buildQuestions() {
@@ -1627,6 +1756,7 @@
       });
     }
     wireInstall();
+    wireNumbers();
     registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {
@@ -1673,6 +1803,7 @@
   var STEPS = [
     { key: "countdown", name: "العد التنازلي" },
     { key: "gate", name: "صندوق الهدية والكود" },
+    { key: "numbers", name: "الأرقام" },
     { key: "ask", name: "السؤالين" },
     { key: "tree", name: "الشجرة (مطفية)" },
     { key: "lit", name: "الشجرة (منوّرة)" },
@@ -1747,6 +1878,7 @@
     if (el.music) { el.music.hidden = true; el.music.classList.remove("wants", "playing"); }
     gateCode = "";
     el.gateWrong.hidden = true;
+    numAt = 0;
   }
 
   function routeStep(key, first) {
@@ -1756,6 +1888,7 @@
     loadPrivate().then(function () {
       if (key === "countdown") { startCountdown(); return; }
       if (key === "gate") { showGate(); return; }
+      if (key === "numbers") { showNumbers(); return; }
       if (key === "ask") { startQuestions(); return; }
       if (key === "tree") { showTree(); return; }
       if (key === "lit") { showTree(); lightTree(); return; }
@@ -1770,7 +1903,7 @@
   function afterMidnight() {
     /* the gift box comes first; her words are only fetched once the code lands */
     if (gateLocked()) { showGate(); return; }
-    loadPrivate().then(function () { startQuestions(); });
+    loadPrivate().then(function () { showNumbers(); });
   }
 
   var privatePromise = null;
