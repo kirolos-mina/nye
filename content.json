@@ -26,6 +26,16 @@
     "text": "Happy New Year",
     "hold": 1000
   },
+  "search": {
+    "line1": "أجمل حاجة دخلت بيها 2027",
+    "line2": "لقيناها ❤️",
+    "speed": 62,
+    "hold1": 900,
+    "gap": 450,
+    "hold2": 1400,
+    "line3": "مفيش غير Dodo.",
+    "hold3": 1600
+  },
   "call": {
     "title": "مكالمة واردة",
     "ringing": "بترن…",

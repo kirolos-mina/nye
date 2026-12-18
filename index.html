@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:wght@300;400;500&family=Great+Vibes&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body class="is-tree">
 
@@ -72,6 +72,24 @@
       </div>
       <button class="ghost-btn" id="call-retry" type="button" hidden>جرّبي تاني</button>
     </div>
+  </section>
+
+  <!-- 0a-2. the search: he types the best thing about 2027 and finds it -->
+  <section id="search" class="screen search-screen" hidden>
+    <div class="pill" id="search-pill1" hidden>
+      <svg class="pill-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.4" stroke="currentColor" stroke-width="1.7"></circle>
+        <path d="M15.8 15.8 21 21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+      </svg>
+      <span class="pill-text" id="search-text"></span>
+      <span class="caret" id="search-caret" aria-hidden="true"></span>
+    </div>
+
+    <div class="pill pill-small" id="search-pill2" hidden>
+      <span class="pill-text" id="search-answer"></span>
+    </div>
+
+    <p class="search-line" id="search-line3" hidden></p>
   </section>
 
   <!-- 0a. the numbers: their year, one card at a time -->
@@ -371,6 +389,6 @@
 
 <div id="yt" class="yt" aria-hidden="true"></div>
 
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

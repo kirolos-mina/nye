@@ -65,6 +65,16 @@
       text: "Happy New Year",
       hold: 1000
     },
+    search: {
+      line1: "أجمل حاجة دخلت بيها 2027",
+      line2: "لقيناها ❤️",
+      line3: "مفيش غير Dodo.",
+      speed: 62,
+      hold1: 900,
+      gap: 450,
+      hold2: 1400,
+      hold3: 1600
+    },
     trailer: {
       big: "سنة جديدة",
       script: "Dodo",
@@ -153,6 +163,13 @@
     trSkip: document.getElementById("tr-skip"),
     trHint: document.getElementById("tr-hint"),
     trNext: document.getElementById("tr-next"),
+    search: document.getElementById("search"),
+    searchPill1: document.getElementById("search-pill1"),
+    searchPill2: document.getElementById("search-pill2"),
+    searchText: document.getElementById("search-text"),
+    searchAnswer: document.getElementById("search-answer"),
+    searchLine3: document.getElementById("search-line3"),
+    searchCaret: document.getElementById("search-caret"),
     flash: document.getElementById("flash"),
     flashText: document.getElementById("flash-text"),
     ask: document.getElementById("ask"),
@@ -712,7 +729,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "call", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "note"];
+  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "note"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -1001,6 +1018,173 @@
     });
   }
 
+  /* ---------------- the search: he types it, then it answers ---------------- */
+
+  var searchGen = 0;
+  var searchTimer = null;
+
+  function searchCfg() {
+    var s = cfg.search || {};
+    var speed = Number(s.speed);
+    return {
+      line1: String(s.line1 || ""),
+      line2: String(s.line2 || ""),
+      line3: String(s.line3 || ""),
+      speed: isNaN(speed) ? 62 : Math.max(28, Math.min(160, speed)),
+      hold1: Math.max(0, Math.min(8000, Number(s.hold1) || 0)),
+      gap: Math.max(0, Math.min(4000, Number(s.gap) || 0)),
+      hold2: Math.max(300, Math.min(9000, Number(s.hold2) || 1400)),
+      hold3: Math.max(300, Math.min(9000, Number(s.hold3) || 1600))
+    };
+  }
+
+  /* the answer line: the heart goes in its own span so it keeps a warm red */
+  function paintAnswer(node, text) {
+    if (!node) return;
+    node.textContent = "";
+    var src = String(text || "");
+    var parts = src.split(/([\u2764\u2665\uFE0F])/);
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i] || parts[i] === "\uFE0F") continue;
+      if (parts[i] === "\u2764" || parts[i] === "\u2665") {
+        var sp = document.createElement("span");
+        sp.className = "heart";
+        sp.textContent = "\u2665";
+        node.appendChild(sp);
+      } else {
+        node.appendChild(document.createTextNode(parts[i]));
+      }
+    }
+  }
+
+  /* the pill is measured once with the whole line, then locked, so it never
+     jumps about while the letters arrive */
+  function layoutSearchPill(c) {
+    if (!el.searchPill1 || !el.searchText) return;
+    /* it has to be laid out to be measured, but must not be seen yet */
+    el.searchPill1.hidden = false;
+    el.searchPill1.style.visibility = "hidden";
+    el.searchPill1.style.width = "";
+    el.searchPill1.style.fontSize = "";
+    el.searchText.textContent = c.line1;
+    if (el.searchCaret) el.searchCaret.hidden = false;
+    var room = Math.min(window.innerWidth - 44, 366);
+    var size = 17;
+    var guard = 0;
+    while (el.searchPill1.getBoundingClientRect().width > room && size > 12 && guard < 40) {
+      size -= 0.5;
+      el.searchPill1.style.fontSize = size + "px";
+      guard++;
+    }
+    var w = Math.min(room, el.searchPill1.getBoundingClientRect().width);
+    el.searchPill1.style.width = Math.ceil(w) + "px";
+    el.searchText.textContent = "";
+    el.searchPill1.style.visibility = "";
+  }
+
+  function showSearch() {
+    var c = searchCfg();
+    show(el.search);
+    /* the pill is measured while it is on screen, so the width is real */
+    paintAnswer(el.searchAnswer, c.line2);
+    if (el.searchLine3) {
+      el.searchLine3.textContent = c.line3;
+      el.searchLine3.hidden = true;
+      el.searchLine3.classList.remove("in");
+    }
+    layoutSearchPill(c);
+    /* the night sky again, before the numbers */
+    document.body.classList.remove("is-tree", "is-countdown", "is-reveal", "is-scene");
+    stepAt = stepIndex("search");
+    paintPreviewBar();
+    runSearch();
+  }
+
+  function runSearch() {
+    var gen = ++searchGen;
+    var c = searchCfg();
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+
+    if (el.searchPill2) { el.searchPill2.hidden = true; el.searchPill2.classList.remove("in", "out"); }
+    if (el.searchLine3) { el.searchLine3.hidden = true; el.searchLine3.classList.remove("in"); }
+    if (el.searchPill1) {
+      el.searchPill1.hidden = false;
+      el.searchPill1.classList.remove("out");
+      el.searchPill1.classList.remove("in");
+      void el.searchPill1.offsetWidth;
+      el.searchPill1.classList.add("in");
+    }
+    if (el.searchText) el.searchText.textContent = "";
+    if (el.searchCaret) el.searchCaret.hidden = false;
+
+    var i = 0;
+    function type() {
+      if (gen !== searchGen) return;
+      i++;
+      if (el.searchText) el.searchText.textContent = c.line1.slice(0, i);
+      if (i < c.line1.length) {
+        searchTimer = setTimeout(type, c.speed);
+        return;
+      }
+      searchTimer = setTimeout(afterTyping, c.hold1);
+    }
+
+    function afterTyping() {
+      if (gen !== searchGen) return;
+      if (el.searchCaret) el.searchCaret.hidden = true;
+      if (el.searchPill1) {
+        el.searchPill1.classList.remove("in");
+        el.searchPill1.classList.add("out");
+      }
+      searchTimer = setTimeout(function () {
+        if (gen !== searchGen) return;
+        if (el.searchPill1) el.searchPill1.hidden = true;
+        if (el.searchPill2) {
+          el.searchPill2.hidden = false;
+          el.searchPill2.classList.remove("in");
+          void el.searchPill2.offsetWidth;
+          el.searchPill2.classList.add("in");
+        }
+        searchTimer = setTimeout(function () {
+          if (gen !== searchGen) return;
+          if (el.searchLine3 && c.line3) {
+            el.searchLine3.hidden = false;
+            requestAnimationFrame(function () { el.searchLine3.classList.add("in"); });
+          }
+          searchTimer = setTimeout(function () {
+            if (gen !== searchGen) return;
+            showNumbers();
+          }, c.hold3);
+        }, c.hold2);
+      }, 480 + c.gap);
+    }
+
+    if (!c.line1) { searchTimer = setTimeout(afterTyping, 200); return; }
+    searchTimer = setTimeout(type, 320);
+  }
+
+  /* a tap moves it along for anyone who does not want to wait */
+  function searchSkip() {
+    var c = searchCfg();
+    if (el.searchPill2 && !el.searchPill2.hidden) {
+      searchGen++;
+      if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+      showNumbers();
+      return;
+    }
+    searchGen++;
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+    if (el.searchText) el.searchText.textContent = c.line1;
+    if (el.searchCaret) el.searchCaret.hidden = true;
+    if (el.searchPill1) { el.searchPill1.hidden = true; el.searchPill1.classList.remove("in", "out"); }
+    if (el.searchPill2) {
+      el.searchPill2.hidden = false;
+      el.searchPill2.classList.remove("in");
+      void el.searchPill2.offsetWidth;
+      el.searchPill2.classList.add("in");
+    }
+  }
+
   /* ---------------- the call: she answers it before anything else opens ---------------- */
 
   var ringTimer = null;
@@ -1145,7 +1329,7 @@
     stopRing();
     if (el.callSub) el.callSub.textContent = (cfg.call && cfg.call.answered) || "";
     if (el.callBtns) el.callBtns.hidden = true;
-    setTimeout(function () { showFlash(showNumbers); }, 520);
+    setTimeout(function () { showFlash(showSearch); }, 520);
   }
 
   function declineCall() {
@@ -2273,6 +2457,7 @@
       e.stopPropagation();
       startScene();
     });
+    if (el.search) el.search.addEventListener("click", searchSkip);
     if (el.tr) el.tr.addEventListener("click", trailerTap);
     if (el.trNext) el.trNext.addEventListener("click", showNote);
     registerSW();
@@ -2324,6 +2509,7 @@
     { key: "countdown", name: "العد التنازلي" },
     { key: "gate", name: "صندوق الهدية والكود" },
     { key: "call", name: "المكالمة" },
+    { key: "search", name: "البحث" },
     { key: "numbers", name: "الأرقام" },
     { key: "ask", name: "السؤالين" },
     { key: "tree", name: "الشجرة (مطفية)" },
@@ -2413,6 +2599,10 @@
     if (el.waOpen) el.waOpen.hidden = true;
     if (el.trNext) el.trNext.hidden = true;
     if (el.flash) { el.flash.hidden = true; el.flash.classList.remove("on"); }
+    searchGen++;
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+    if (el.searchPill1) { el.searchPill1.hidden = true; el.searchPill1.classList.remove("in", "out"); }
+    if (el.searchPill2) { el.searchPill2.hidden = true; el.searchPill2.classList.remove("in", "out"); }
   }
 
   function routeStep(key, first) {
@@ -2423,6 +2613,7 @@
       if (key === "countdown") { startCountdown(); return; }
       if (key === "gate") { showGate(); return; }
       if (key === "call") { showCall(); return; }
+      if (key === "search") { showSearch(); return; }
       if (key === "numbers") { showNumbers(); return; }
       if (key === "chat") { showChat(); return; }
       if (key === "letter") { openLetter(); return; }

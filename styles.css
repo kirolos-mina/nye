@@ -2185,6 +2185,120 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 /* the way on sits above the way back on the card screen */
 .scratch-screen .gold-btn { margin-top: 16px; }
 
+/* ---------- the search: two pills in the night ---------- */
+
+.search-screen {
+  gap: 0;
+  padding: 40px 22px calc(30px + env(safe-area-inset-bottom));
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 16px 24px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-line);
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(233, 207, 154, 0.13), rgba(233, 207, 154, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.022));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 46px -30px rgba(0, 0, 0, 0.95);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  font-family: var(--arabic);
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.pill[hidden] { display: none; }
+
+.pill-icon {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+  opacity: 0.9;
+}
+
+.pill-text { display: inline-block; }
+
+/* the cursor that shows he is still typing */
+.caret {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-inline-start: 1px;
+  background: var(--gold);
+  border-radius: 1px;
+  animation: caretBlink 1s steps(1, end) infinite;
+}
+
+@keyframes caretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.pill-small {
+  padding: 12px 20px;
+  font-size: 15.5px;
+  gap: 8px;
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(233, 207, 154, 0.1), rgba(233, 207, 154, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.016));
+}
+
+.pill .heart {
+  color: #e2685f;
+  font-size: 1.05em;
+  line-height: 1;
+  vertical-align: -0.06em;
+  text-shadow: 0 0 14px rgba(226, 104, 95, 0.45);
+}
+
+.search-line {
+  margin: 22px 0 0;
+  font-family: var(--arabic);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--ink);
+  text-shadow: 0 0 22px rgba(233, 207, 154, 0.18);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.search-line[hidden] { display: none; }
+.search-line.in { opacity: 1; transform: none; }
+
+.pill.in {
+  animation: pillIn 0.68s cubic-bezier(0.2, 0.8, 0.2, 1) both, pillFloat 5s ease-in-out 0.68s infinite;
+}
+
+.pill.out {
+  animation: pillOut 0.48s ease both;
+}
+
+@keyframes pillIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.965); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pillOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-8px) scale(0.985); }
+}
+
+/* a breath of float while it waits */
+@keyframes pillFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
 /* ---------- the flash between the call and the numbers ---------- */
 
 .flash {
