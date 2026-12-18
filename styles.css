@@ -2897,3 +2897,40 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
   from { opacity: 0; transform: translateY(12px); filter: blur(2.5px); }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
+
+/* ---------- the fallback path: her words can always reach him ---------- */
+
+.three-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  font-family: var(--ui);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: rgba(244, 238, 226, 0.46);
+}
+
+.three-alt-lead { color: rgba(244, 238, 226, 0.46); }
+
+.three-alt-link {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(233, 207, 154, 0.34);
+  padding-bottom: 1px;
+  transition: border-color 0.3s ease, color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.three-alt-link:active { color: #f6e6c4; }
+
+.three-alt-dot { color: rgba(233, 207, 154, 0.4); }
+
+.three-alt.strong .three-alt-lead { color: rgba(246, 236, 214, 0.8); }
+.three-alt.strong .three-alt-link {
+  border-bottom-color: var(--gold);
+  text-shadow: 0 0 16px rgba(233, 207, 154, 0.4);
+}
+
+.note-alt { margin-top: 14px; }
