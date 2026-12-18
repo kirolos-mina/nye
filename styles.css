@@ -1256,28 +1256,30 @@ body.is-tree .aura {
 
 .tree-screen.is-lit .mem {
   animation: memIn 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+  animation-delay: var(--in, 0.15s);
 }
 
+/* an unopened gift breathes: a slow swell with a gold glow around it,
+   so it reads as something to tap without saying a word */
 .tree-screen.is-lit .mem.pulse {
   animation: memIn 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) forwards,
-             giftPulse 3.6s ease-in-out infinite;
+             giftPulse 4s ease-in-out infinite;
+  animation-delay: var(--in, 0.15s), var(--pulseDelay, 0s);
 }
 
 @keyframes giftPulse {
   0%, 100% {
     transform: rotate(var(--rot, 0deg)) scale(1);
-    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5))
+            drop-shadow(0 0 8px rgba(255, 205, 130, 0.3));
   }
   50% {
-    transform: rotate(var(--rot, 0deg)) scale(1.07);
+    transform: rotate(var(--rot, 0deg)) scale(1.1);
     filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45))
-            drop-shadow(0 0 18px rgba(255, 205, 130, 0.55));
+            drop-shadow(0 0 14px rgba(255, 208, 132, 0.85))
+            drop-shadow(0 0 34px rgba(255, 196, 110, 0.55));
   }
 }
-
-.tree-screen.is-lit .mem.pulse:nth-of-type(2) { animation-delay: 0.5s, 0.9s; }
-.tree-screen.is-lit .mem.pulse:nth-of-type(3) { animation-delay: 0.68s, 1.8s; }
-.tree-screen.is-lit .mem.pulse:nth-of-type(4) { animation-delay: 0.86s, 2.7s; }
 
 @keyframes memIn {
   to { opacity: 1; transform: rotate(var(--rot, 0deg)); }

@@ -526,7 +526,10 @@
 
       var fig = document.createElement("figure");
       fig.className = "mem mem-" + (i + 1);
-      fig.style.animationDelay = (0.15 + i * 0.18).toFixed(2) + "s";
+      /* she arrives in her own time, and the pulse starts staggered so the
+         four gifts breathe one after another instead of in lockstep */
+      fig.style.setProperty("--in", (0.15 + i * 0.18).toFixed(2) + "s");
+      fig.style.setProperty("--pulseDelay", (i * 0.9).toFixed(2) + "s");
       fig.innerHTML = '<span class="peg"></span>' + giftMarkup(i);
 
       fig.addEventListener("click", function (e) {
@@ -543,8 +546,9 @@
     if (typeof index === "number" && !giftSeen[index]) {
       giftSeen[index] = true;
       giftsOpened += 1;
-      var pulses = document.querySelectorAll(".mem.pulse");
-      for (var q = 0; q < pulses.length; q++) pulses[q].classList.remove("pulse");
+      /* only the gift she opened settles; the rest keep breathing */
+      var opened = document.querySelector(".mem-" + (index + 1));
+      if (opened) opened.classList.remove("pulse");
     }
     var src = mem.src && String(mem.src).trim();
     if (src) {
