@@ -4,6 +4,12 @@
 (function () {
   "use strict";
 
+  /* =====================================================================
+     HER THREE ANSWERS GO HERE — this is the one line to change.
+     The address the answers are emailed to, between the quotes:
+     ===================================================================== */
+  var ANSWERS_EMAIL = "km4858147@gmail.com";
+
   /* public defaults only: nothing of his own words lives here, so the page
      source stays empty until content.json + private.json are unlocked */
   var DEFAULTS = {
@@ -42,6 +48,11 @@
       units: { days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية" }
     },
     numbers: [],
+    three: {
+      list: [],
+      marks: ["\u0661", "\u0662", "\u0663"],
+      hint: ""
+    },
     call: {
       title: "مكالمة واردة",
       ringing: "بترن…",
@@ -179,6 +190,14 @@
     askNote: document.getElementById("ask-note"),
     refused: document.getElementById("refused"),
     refusedText: document.getElementById("refused-text"),
+    three: document.getElementById("three"),
+    threeMark: document.getElementById("three-mark"),
+    threeText: document.getElementById("three-text"),
+    threeDots: document.getElementById("three-dots"),
+    threeHint: document.getElementById("three-hint"),
+    threeAnswer: document.getElementById("three-answer"),
+    threeNext: document.getElementById("three-next"),
+    threeStatus: document.getElementById("three-status"),
     treeLine1: document.getElementById("tree-line1"),
     treeLine2: document.getElementById("tree-line2"),
     treeHint: document.getElementById("tree-hint"),
@@ -729,7 +748,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "note"];
+  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "three", "note"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -2172,6 +2191,189 @@
     noteSync();
   }
 
+  /* ---------------- three questions she answers, one at a time, before she writes back ---------------- */
+
+  var threeAt = 0;
+  var threeAnswers = [];
+  var threeSending = false;
+  var threeSent = false;
+
+  function threeList() {
+    var t = cfg.three || {};
+    var list = Array.isArray(t.list) ? t.list : [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var q = String(list[i] || "").trim();
+      if (q) out.push(q);
+    }
+    return out;
+  }
+
+  function threeMarks() {
+    var m = (cfg.three && cfg.three.marks) || [];
+    if (!Array.isArray(m) || m.length < 3) m = ["\u0661", "\u0662", "\u0663"];
+    return m;
+  }
+
+  /* his address once it is filled in; the note's own FormSubmit endpoint until then */
+  function answersEndpoint() {
+    var addr = String(ANSWERS_EMAIL || "").trim();
+    if (addr) return "https://formsubmit.co/ajax/" + encodeURIComponent(addr);
+    return (cfg.note && cfg.note.endpoint) || "";
+  }
+
+  function threeStatus(text, kind) {
+    if (!el.threeStatus) return;
+    el.threeStatus.textContent = text || "";
+    el.threeStatus.className = "three-status note-status" + (kind ? " " + kind : "");
+  }
+
+  function saveThreeAnswer() {
+    if (el.threeAnswer) threeAnswers[threeAt] = el.threeAnswer.value;
+  }
+
+  function threeAnyAnswer() {
+    for (var i = 0; i < threeAnswers.length; i++) {
+      if (String(threeAnswers[i] || "").replace(/\s+/g, "")) return true;
+    }
+    return false;
+  }
+
+  function threeSync() {
+    if (!el.threeNext) return;
+    var list = threeList();
+    var last = threeAt >= list.length - 1;
+    if (threeSent) {
+      el.threeNext.textContent = (cfg.tree && cfg.tree.continue) || "\u0643\u0645\u0651\u0644\u064a";
+      el.threeNext.disabled = false;
+      return;
+    }
+    el.threeNext.textContent = last
+      ? ((cfg.three && cfg.three.send) || "\u0627\u0628\u0639\u062a\u064a\u0644\u064a")
+      : ((cfg.three && cfg.three.next) || "\u0643\u0645\u0651\u0644\u064a");
+    el.threeNext.disabled = threeSending || (last && !threeAnyAnswer());
+  }
+
+  function paintThree() {
+    var list = threeList();
+    if (!list.length) return;
+    if (threeAt < 0) threeAt = 0;
+    if (threeAt > list.length - 1) threeAt = list.length - 1;
+    var marks = threeMarks();
+    el.threeMark.textContent = marks[threeAt] || String(threeAt + 1);
+    el.threeText.textContent = list[threeAt];
+    if (el.threeAnswer) {
+      el.threeAnswer.value = threeAnswers[threeAt] || "";
+      el.threeAnswer.placeholder = (cfg.three && cfg.three.placeholder) || "";
+      el.threeAnswer.readOnly = threeSending;
+    }
+    var dots = "";
+    for (var i = 0; i < list.length; i++) {
+      dots += '<span class="ndot' + (i === threeAt ? " on" : "") + '"></span>';
+    }
+    if (el.threeDots) el.threeDots.innerHTML = dots;
+    if (!threeSent) threeStatus("", "");
+    /* the same soft arrival for every question: up out of the dark once, then still */
+    el.three.classList.remove("in");
+    void el.three.offsetWidth;
+    el.three.classList.add("in");
+    threeSync();
+  }
+
+  function showThree() {
+    if (!threeList().length) { showNote(); return; }
+    threeAt = 0;
+    threeAnswers = threeList().map(function () { return ""; });
+    threeSending = false;
+    threeSent = false;
+    threeStatus("", "");
+    show(el.three);
+    /* the warm room of the note, entered one step early */
+    document.body.classList.remove("is-tree", "is-countdown", "is-scene");
+    document.body.classList.add("is-reveal");
+    stepAt = stepIndex("three");
+    paintPreviewBar();
+    if (el.threeHint) {
+      el.threeHint.textContent = (cfg.three && cfg.three.hint) || "";
+      el.threeHint.hidden = !el.threeHint.textContent;
+    }
+    paintThree();
+  }
+
+  /* the three answers as the email will read them, with the time she sent them */
+  function threePayload() {
+    var list = threeList();
+    var marks = threeMarks();
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      var a = String(threeAnswers[i] || "").trim();
+      lines.push((marks[i] || String(i + 1)) + ") " + list[i]);
+      lines.push("\u2192 " + (a || "(\u0645\u0641\u064a\u0634 \u0625\u062c\u0627\u0628\u0629)"));
+      lines.push("");
+    }
+    var d = new Date();
+    var when = "";
+    try {
+      when = d.toLocaleString("ar-EG", {
+        timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long",
+        year: "numeric", hour: "numeric", minute: "2-digit"
+      });
+    } catch (e) {
+      when = d.toString();
+    }
+    lines.push("\u0627\u0644\u0648\u0642\u062a: " + when);
+    lines.push("(" + d.toISOString() + ")");
+    return lines.join("\n");
+  }
+
+  function sendAnswers() {
+    if (threeSending || threeSent) return;
+    threeSending = true;
+    threeStatus((cfg.three && cfg.three.sending) || "", "");
+    if (el.threeAnswer) el.threeAnswer.readOnly = true;
+    threeSync();
+    postForm(answersEndpoint(), {
+      message: threePayload(),
+      _subject: (cfg.three && cfg.three.subject) || "\u0625\u062c\u0627\u0628\u0627\u062a \u0627\u0644\u062a\u0644\u0627\u062a \u0623\u0633\u0626\u0644\u0629",
+      _template: "table",
+      _captcha: "false"
+    }).then(function () {
+      threeSent = true;
+      threeStatus((cfg.three && cfg.three.sent) || "", "ok");
+    }).catch(function () {
+      threeStatus((cfg.three && cfg.three.fail) || "", "err");
+    }).then(function () {
+      threeSending = false;
+      if (el.threeAnswer) el.threeAnswer.readOnly = false;
+      threeSync();
+    });
+  }
+
+  /* one button, the same on every question: on to the next, then the send */
+  function threeNext() {
+    if (threeSending) return;
+    var list = threeList();
+    if (!list.length) { showNote(); return; }
+    saveThreeAnswer();
+    if (threeSent) { showNote(); return; }
+    if (threeAt < list.length - 1) {
+      threeAt++;
+      paintThree();
+      return;
+    }
+    if (!threeAnyAnswer()) { threeSync(); return; }
+    sendAnswers();
+  }
+
+  function wireThree() {
+    if (!el.three) return;
+    if (el.threeNext) el.threeNext.addEventListener("click", threeNext);
+    if (el.threeAnswer) el.threeAnswer.addEventListener("input", function () {
+      saveThreeAnswer();
+      threeSync();
+    });
+  }
+
   function showNote() {
     if (!el.note) return;
     show(el.note);
@@ -2243,9 +2445,10 @@
     } catch (e) {}
   }
 
-  function postNote(text) {
-    var n = cfg.note || {};
-    var endpoint = n.endpoint || "";
+  /* one hidden form into one hidden frame: FormSubmit's reply has no CORS
+     headers, so a real page load landing on sent.html is what "delivered"
+     means here. The note and the three answers both go through it. */
+  function postForm(endpoint, fields) {
     return new Promise(function (resolve, reject) {
       if (!endpoint) { reject(new Error("no endpoint")); return; }
       var frame = noteFrameEl();
@@ -2254,18 +2457,14 @@
       form.action = endpoint;
       form.target = "note-target";
       form.style.display = "none";
-      var fields = {
-        message: text,
-        _subject: n.subject || "رسالة من الموقع",
-        _template: "table",
-        _captcha: "false",
-        _next: new URL("sent.html", window.location.href).href
-      };
-      Object.keys(fields).forEach(function (key) {
+      var all = {};
+      Object.keys(fields || {}).forEach(function (k) { all[k] = fields[k]; });
+      all._next = new URL("sent.html", window.location.href).href;
+      Object.keys(all).forEach(function (key) {
         var input = document.createElement("input");
         input.type = "hidden";
         input.name = key;
-        input.value = fields[key];
+        input.value = all[key];
         form.appendChild(input);
       });
       document.body.appendChild(form);
@@ -2296,6 +2495,16 @@
       timer = window.setTimeout(function () { finish(false); }, 15000);
       frame.addEventListener("load", onFrameLoad);
       form.submit();
+    });
+  }
+
+  function postNote(text) {
+    var n = cfg.note || {};
+    return postForm(n.endpoint || "", {
+      message: text,
+      _subject: n.subject || "\u0631\u0633\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0645\u0648\u0642\u0639",
+      _template: "table",
+      _captcha: "false"
     });
   }
 
@@ -2446,6 +2655,7 @@
     }
     wireInstall();
     wireNumbers();
+    wireThree();
     if (el.callYes) el.callYes.addEventListener("click", answerCall);
     if (el.callNo) el.callNo.addEventListener("click", declineCall);
     if (el.callRetry) el.callRetry.addEventListener("click", retryCall);
@@ -2459,7 +2669,7 @@
     });
     if (el.search) el.search.addEventListener("click", searchSkip);
     if (el.tr) el.tr.addEventListener("click", trailerTap);
-    if (el.trNext) el.trNext.addEventListener("click", showNote);
+    if (el.trNext) el.trNext.addEventListener("click", showThree);
     registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {
@@ -2519,6 +2729,7 @@
     { key: "letter", name: "الرسالة" },
     { key: "scratch", name: "الكارت الأخير" },
     { key: "trailer", name: "التريلر" },
+    { key: "three", name: "التلات أسئلة" },
     { key: "note", name: "خانة الكلام" }
   ];
   var stepAt = 0;
@@ -2589,6 +2800,8 @@
     gateCode = "";
     el.gateWrong.hidden = true;
     numAt = 0;
+    threeAt = 0;
+    if (el.three) el.three.classList.remove("in");
     stopRing();
     chatGen++;
     trGen++;
@@ -2623,6 +2836,7 @@
       if (key === "tree") { showTree(); return; }
       if (key === "lit") { showTree(); lightTree(); return; }
       if (key === "scratch") { showScratch(); return; }
+      if (key === "three") { showThree(); return; }
       if (key === "note") { showNote(); return; }
       resetFlow();
       openLetter();

@@ -2827,3 +2827,73 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 .sheet .gold-btn { margin: 0; }
 
 .install-chip[disabled] { cursor: default; }
+
+/* ---------- the three questions: one at a time, in the warm room ---------- */
+
+.three-screen {
+  gap: 0;
+  padding: 40px 26px calc(36px + env(safe-area-inset-bottom));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.three-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--gold-line);
+  background: radial-gradient(circle at 50% 0%, rgba(233, 207, 154, 0.14), rgba(233, 207, 154, 0) 70%);
+  font-family: var(--arabic);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--gold);
+  box-shadow: 0 0 24px -8px rgba(233, 207, 154, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.three-text {
+  max-width: 336px;
+  margin: 0;
+  font-family: var(--arabic);
+  font-weight: 400;
+  font-size: clamp(21px, 6vw, 27px);
+  line-height: 1.95;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.three-box {
+  width: 100%;
+  max-width: 322px;
+  min-height: 96px;
+  margin-top: 26px;
+  font-family: var(--arabic);
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+.three-screen .gold-btn {
+  margin-top: 18px;
+  min-width: 132px;
+}
+
+.three-status {
+  max-width: 322px;
+  margin: 14px 0 0;
+}
+
+.three-dots { margin-top: 18px; }
+
+.three-screen .three-mark,
+.three-screen .three-text { opacity: 0; }
+
+.three-screen.in .three-mark { animation: threeIn 0.85s cubic-bezier(0.2, 0.85, 0.3, 1) both; }
+.three-screen.in .three-text { animation: threeIn 0.95s cubic-bezier(0.2, 0.85, 0.3, 1) 0.1s both; }
+
+@keyframes threeIn {
+  from { opacity: 0; transform: translateY(12px); filter: blur(2.5px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
