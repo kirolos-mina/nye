@@ -16,6 +16,13 @@
      ===================================================================== */
   var WHATSAPP_NUMBER = "201036186961";
 
+  /* =====================================================================
+     THE FORM SERVICE — Web3Forms, for the address above. The key is public
+     by design (it only lets a form post reach that one inbox).
+     ===================================================================== */
+  var WEB3FORMS_KEY = "fb84cf8d-cba2-46ad-8025-b7067b1e8087";
+  var WEB3FORMS_URL = "https://api.web3forms.com/submit";
+
   /* public defaults only: nothing of his own words lives here, so the page
      source stays empty until content.json + private.json are unlocked */
   var DEFAULTS = {
@@ -2229,13 +2236,6 @@
     return m;
   }
 
-  /* his address once it is filled in; the note's own FormSubmit endpoint until then */
-  function answersEndpoint() {
-    var addr = String(ANSWERS_EMAIL || "").trim();
-    if (addr) return "https://formsubmit.co/ajax/" + encodeURIComponent(addr);
-    return (cfg.note && cfg.note.endpoint) || "";
-  }
-
   /* the two ways she can send it herself, built from what is on screen now */
   function waLink(text) {
     return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(String(text || ""));
@@ -2376,11 +2376,10 @@
     threeStatus((cfg.three && cfg.three.sending) || "", "");
     if (el.threeAnswer) el.threeAnswer.readOnly = true;
     threeSync();
-    postForm(answersEndpoint(), {
-      message: threePayload(),
-      _subject: (cfg.three && cfg.three.subject) || "\u0625\u062c\u0627\u0628\u0627\u062a \u0627\u0644\u062a\u0644\u0627\u062a \u0623\u0633\u0626\u0644\u0629",
-      _template: "table",
-      _captcha: "false"
+    postForm({
+      subject: (cfg.three && cfg.three.subject) || "\u0625\u062c\u0627\u0628\u0627\u062a \u0627\u0644\u062a\u0644\u0627\u062a \u0623\u0633\u0626\u0644\u0629",
+      from_name: "\u0645\u0648\u0642\u0639 \u0631\u0627\u0633 \u0627\u0644\u0633\u0646\u0629",
+      message: threePayload()
     }).then(function () {
       threeSent = true;
       threeStatus((cfg.three && cfg.three.sent) || "", "ok");
@@ -2459,97 +2458,68 @@
 
   function notifyGateOpen() {
     var g = cfg.gateEmail || {};
-    if (gateNotified || !g.on || !(cfg.note && cfg.note.endpoint)) return;
+    if (gateNotified || !g.on) return;
     gateNotified = true;
-    try {
-      var frame = noteFrameEl();
-      var form = document.createElement("form");
-      form.method = "POST";
-      form.action = cfg.note.endpoint;
-      form.target = "note-target";
-      form.style.display = "none";
-      var fields = {
-        message: g.message || "",
-        _subject: g.subject || "",
-        _template: "table",
-        _captcha: "false",
-        _next: new URL("sent.html", window.location.href).href
-      };
-      Object.keys(fields).forEach(function (key) {
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = fields[key];
-        form.appendChild(input);
-      });
-      document.body.appendChild(form);
-      form.submit();
-      window.setTimeout(function () {
-        try { form.parentNode.removeChild(form); } catch (e) {}
-      }, 4000);
-    } catch (e) {}
+    postForm({
+      subject: g.subject || "",
+      from_name: "\u0645\u0648\u0642\u0639 \u0631\u0627\u0633 \u0627\u0644\u0633\u0646\u0629",
+      message: g.message || ""
+    }).catch(function () {});
   }
 
-  /* one hidden form into one hidden frame: FormSubmit's reply has no CORS
-     headers, so a real page load landing on sent.html is what "delivered"
-     means here. The note and the three answers both go through it. */
-  function postForm(endpoint, fields) {
+  function postForm(fields) {
+    var payload = {};
+    Object.keys(fields || {}).forEach(function (k) { payload[k] = fields[k]; });
+    payload.access_key = WEB3FORMS_KEY;
+
+    var ctrl = null;
+    var opts = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    };
+    if (typeof AbortController === "function") {
+      ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+    }
+
     return new Promise(function (resolve, reject) {
-      if (!endpoint) { reject(new Error("no endpoint")); return; }
-      var frame = noteFrameEl();
-      var form = document.createElement("form");
-      form.method = "POST";
-      form.action = endpoint;
-      form.target = "note-target";
-      form.style.display = "none";
-      var all = {};
-      Object.keys(fields || {}).forEach(function (k) { all[k] = fields[k]; });
-      all._next = new URL("sent.html", window.location.href).href;
-      Object.keys(all).forEach(function (key) {
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = all[key];
-        form.appendChild(input);
+      var done = false;
+      var timer = window.setTimeout(function () {
+        if (done) return;
+        done = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        reject(new Error("timeout"));
+      }, 20000);
+
+      function finish(ok, value) {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        if (ok) resolve(value);
+        else reject(value instanceof Error ? value : new Error(String(value || "not delivered")));
+      }
+
+      fetch(WEB3FORMS_URL, opts).then(function (r) {
+        return r.json().then(function (data) {
+          var ok = !!data && (data.success === true || data.success === "true");
+          if (ok) finish(true, data);
+          else finish(false, new Error((data && (data.message || data.error)) || "not delivered"));
+        }).catch(function () {
+          finish(false, new Error("not delivered"));
+        });
+      }).catch(function (e) {
+        finish(false, e);
       });
-      document.body.appendChild(form);
-
-      var settled = false;
-      var timer = null;
-
-      function finish(ok) {
-        if (settled) return;
-        settled = true;
-        if (timer) window.clearTimeout(timer);
-        frame.removeEventListener("load", onFrameLoad);
-        try { form.parentNode.removeChild(form); } catch (e) {}
-        if (ok) resolve();
-        else reject(new Error("not delivered"));
-      }
-
-      function onFrameLoad() {
-        var landed = false;
-        try {
-          landed = /\/sent\.html/.test(frame.contentWindow.location.href);
-        } catch (e) {
-          landed = false;
-        }
-        if (landed) finish(true);
-      }
-
-      timer = window.setTimeout(function () { finish(false); }, 15000);
-      frame.addEventListener("load", onFrameLoad);
-      form.submit();
     });
   }
 
   function postNote(text) {
     var n = cfg.note || {};
-    return postForm(n.endpoint || "", {
-      message: text,
-      _subject: n.subject || "\u0631\u0633\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0645\u0648\u0642\u0639",
-      _template: "table",
-      _captcha: "false"
+    return postForm({
+      subject: n.subject || "\u0631\u0633\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0645\u0648\u0642\u0639",
+      from_name: "\u0645\u0648\u0642\u0639 \u0631\u0627\u0633 \u0627\u0644\u0633\u0646\u0629",
+      message: text
     });
   }
 
