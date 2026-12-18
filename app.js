@@ -2287,7 +2287,8 @@
     var list = threeList();
     var last = threeAt >= list.length - 1;
     if (threeSent) {
-      el.threeNext.textContent = (cfg.tree && cfg.tree.continue) || "\u0643\u0645\u0651\u0644\u064a";
+      /* once it lands the button says it landed, not «كمّلي» */
+      el.threeNext.textContent = (cfg.three && cfg.three.sentBtn) || "\u0648\u0635\u0644\u062a\u0646\u064a \u2713";
       el.threeNext.disabled = false;
       return;
     }
