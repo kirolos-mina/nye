@@ -11,12 +11,6 @@
   var ANSWERS_EMAIL = "km4858147@gmail.com";
 
   /* =====================================================================
-     THE FALLBACK PATH — her words reach him even if the email service is
-     down: WhatsApp to this number, or her mail app to ANSWERS_EMAIL.
-     ===================================================================== */
-  var WHATSAPP_NUMBER = "201036186961";
-
-  /* =====================================================================
      THE FORM SERVICE — Web3Forms, for the address above. The key is public
      by design (it only lets a form post reach that one inbox).
      ===================================================================== */
@@ -211,12 +205,7 @@
     threeAnswer: document.getElementById("three-answer"),
     threeNext: document.getElementById("three-next"),
     threeStatus: document.getElementById("three-status"),
-    threeAlt: document.getElementById("three-alt"),
-    threeWa: document.getElementById("three-wa"),
-    threeMail: document.getElementById("three-mail"),
-    noteAlt: document.getElementById("note-alt"),
-    noteWa: document.getElementById("note-wa"),
-    noteMail: document.getElementById("note-mail"),
+    threeGo: document.getElementById("three-go"),
     treeLine1: document.getElementById("tree-line1"),
     treeLine2: document.getElementById("tree-line2"),
     treeHint: document.getElementById("tree-hint"),
@@ -2186,7 +2175,6 @@
   var noteSending = false;
 
   function noteSync() {
-    noteAltSync();
     if (!el.noteBox || !el.noteSend) return;
     var empty = el.noteBox.value.trim() === "";
     el.noteSend.disabled = noteSending || empty;
@@ -2196,7 +2184,6 @@
   }
 
   function noteStatus(msg, kind) {
-    if (el.noteAlt) el.noteAlt.classList.toggle("strong", kind === "err");
     if (!el.noteStatus) return;
     el.noteStatus.textContent = msg || "";
     el.noteStatus.classList.toggle("err", kind === "err");
@@ -2236,39 +2223,11 @@
     return m;
   }
 
-  /* the two ways she can send it herself, built from what is on screen now */
-  function waLink(text) {
-    return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(String(text || ""));
-  }
-
-  function mailLink(subject, text) {
-    var addr = String(ANSWERS_EMAIL || "").trim();
-    return "mailto:" + addr +
-      "?subject=" + encodeURIComponent(String(subject || "")) +
-      "&body=" + encodeURIComponent(String(text || ""));
-  }
-
-  function threeAltSync() {
-    if (!el.threeWa || !el.threeMail) return;
-    var text = threePayload(false);
-    el.threeWa.href = waLink(text);
-    el.threeMail.href = mailLink((cfg.three && cfg.three.subject) || "", text);
-  }
-
-  function noteAltSync() {
-    if (!el.noteWa || !el.noteMail) return;
-    var n = cfg.note || {};
-    var text = el.noteBox ? el.noteBox.value.trim() : "";
-    el.noteWa.href = waLink(text);
-    el.noteMail.href = mailLink(n.subject || "", text);
-  }
-
   function threeStatus(text, kind) {
     if (el.threeStatus) {
       el.threeStatus.textContent = text || "";
       el.threeStatus.className = "three-status note-status" + (kind ? " " + kind : "");
     }
-    if (el.threeAlt) el.threeAlt.classList.toggle("strong", kind === "err");
   }
 
   function saveThreeAnswer() {
@@ -2287,11 +2246,16 @@
     var list = threeList();
     var last = threeAt >= list.length - 1;
     if (threeSent) {
-      /* once it lands the button says it landed, not «كمّلي» */
+      /* the send button keeps the news; a second button is the way on */
       el.threeNext.textContent = (cfg.three && cfg.three.sentBtn) || "\u0648\u0635\u0644\u062a\u0646\u064a \u2713";
-      el.threeNext.disabled = false;
+      el.threeNext.disabled = true;
+      if (el.threeGo) {
+        el.threeGo.textContent = (cfg.three && cfg.three.next) || "\u0643\u0645\u0651\u0644\u064a";
+        el.threeGo.hidden = false;
+      }
       return;
     }
+    if (el.threeGo) el.threeGo.hidden = true;
     el.threeNext.textContent = last
       ? ((cfg.three && cfg.three.send) || "\u0627\u0628\u0639\u062a\u064a\u0644\u064a")
       : ((cfg.three && cfg.three.next) || "\u0643\u0645\u0651\u0644\u064a");
@@ -2317,7 +2281,7 @@
     }
     if (el.threeDots) el.threeDots.innerHTML = dots;
     if (!threeSent) threeStatus("", "");
-    threeAltSync();
+    if (el.threeGo) el.threeGo.hidden = true;
     /* the same soft arrival for every question: up out of the dark once, then still */
     el.three.classList.remove("in");
     void el.three.offsetWidth;
@@ -2412,10 +2376,10 @@
   function wireThree() {
     if (!el.three) return;
     if (el.threeNext) el.threeNext.addEventListener("click", threeNext);
+    if (el.threeGo) el.threeGo.addEventListener("click", function () { showNote(); });
     if (el.threeAnswer) el.threeAnswer.addEventListener("input", function () {
       saveThreeAnswer();
       threeSync();
-      threeAltSync();
     });
   }
 
