@@ -1259,12 +1259,33 @@ body.is-tree .aura {
   animation-delay: var(--in, 0.15s);
 }
 
+/* the halo behind a gift that has not been opened yet */
+.mem::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+              rgba(255, 214, 140, 0.62),
+              rgba(255, 198, 112, 0.22) 56%,
+              rgba(255, 198, 112, 0) 74%);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
 /* an unopened gift breathes: a slow swell with a gold glow around it,
    so it reads as something to tap without saying a word */
 .tree-screen.is-lit .mem.pulse {
   animation: memIn 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) forwards,
              giftPulse 4s ease-in-out infinite;
   animation-delay: var(--in, 0.15s), var(--pulseDelay, 0s);
+}
+
+.tree-screen.is-lit .mem.pulse::before {
+  animation: giftHalo 4s ease-in-out infinite;
+  animation-delay: var(--pulseDelay, 0s);
 }
 
 @keyframes giftPulse {
@@ -1274,11 +1295,16 @@ body.is-tree .aura {
             drop-shadow(0 0 8px rgba(255, 205, 130, 0.3));
   }
   50% {
-    transform: rotate(var(--rot, 0deg)) scale(1.1);
+    transform: rotate(var(--rot, 0deg)) scale(1.12);
     filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45))
-            drop-shadow(0 0 14px rgba(255, 208, 132, 0.85))
-            drop-shadow(0 0 34px rgba(255, 196, 110, 0.55));
+            drop-shadow(0 0 16px rgba(255, 208, 132, 0.9))
+            drop-shadow(0 0 38px rgba(255, 196, 110, 0.6));
   }
+}
+
+@keyframes giftHalo {
+  0%, 100% { opacity: 0.2; transform: scale(0.9); }
+  50%      { opacity: 0.9; transform: scale(1.08); }
 }
 
 @keyframes memIn {
