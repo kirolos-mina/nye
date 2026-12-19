@@ -1984,6 +1984,8 @@ body.is-tree .aura {
 }
 
 .pbar-count {
+  direction: ltr;
+  unicode-bidi: isolate;
   font-size: 10.5px;
   color: var(--gold-soft);
   letter-spacing: 0.04em;
@@ -3035,3 +3037,123 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
 }
 
 .note-alt { margin-top: 14px; }
+
+/* ---------- the page counter: a quiet number in the corner ---------- */
+
+.pager {
+  position: fixed;
+  z-index: 25;
+  left: calc(15px + env(safe-area-inset-left));
+  bottom: calc(13px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 9px 5px;
+  border-radius: 999px;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: rgba(233, 207, 154, 0.66);
+  text-shadow: 0 1px 10px rgba(4, 4, 12, 0.8);
+  font-variant-numeric: tabular-nums;
+  /* the page is RTL, but "8 / 15" has to read left to right */
+  direction: ltr;
+  unicode-bidi: isolate;
+  pointer-events: none;
+  user-select: none;
+  animation: pagerIn 1.6s 0.5s ease both;
+}
+
+.pager[hidden] { display: none; }
+
+/* on the cream letter the gold would vanish, so the same number turns to ink */
+.pager.on-paper {
+  color: rgba(84, 54, 22, 0.55);
+  text-shadow: none;
+}
+
+.pager-sep { opacity: 0.4; }
+
+@keyframes pagerIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager { animation: none; }
+}
+
+/* ---------- the closing page: nothing left to tap ---------- */
+
+.end-screen {
+  position: relative;
+  gap: 0;
+  justify-content: center;
+  padding: 0 28px calc(9vh + env(safe-area-inset-bottom));
+}
+
+/* one slow breath of gold behind the last words, like the card above the form */
+.end-screen::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(86vw, 370px);
+  height: min(86vw, 370px);
+  transform: translate(-50%, -58%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(233, 207, 154, 0.2), rgba(233, 207, 154, 0) 68%);
+  opacity: 0.4;
+  animation: endGlow 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.end-screen > * { position: relative; z-index: 1; }
+
+@keyframes endGlow {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.85; }
+}
+
+.end-title {
+  margin: 0;
+  font-family: "Aref Ruqaa", "Amiri", serif;
+  font-weight: 700;
+  font-size: clamp(29px, 9.2vw, 38px);
+  line-height: 1.62;
+  color: #f3ddac;
+  text-shadow:
+    0 0 22px rgba(233, 207, 154, 0.3),
+    0 1px 3px rgba(10, 3, 8, 0.55);
+  text-wrap: balance;
+  animation: endIn 1.5s 0.12s ease both;
+}
+
+.end-rule {
+  margin: 22px 0 20px;
+  animation: endIn 1.6s 0.6s ease both;
+}
+
+.end-line {
+  margin: 0;
+  font-family: var(--arabic);
+  font-size: 17.5px;
+  font-weight: 400;
+  line-height: 1.95;
+  color: rgba(244, 238, 226, 0.74);
+  text-shadow: 0 1px 8px rgba(6, 4, 12, 0.7);
+  text-wrap: balance;
+  animation: endIn 1.7s 1s ease both;
+}
+
+@keyframes endIn {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-title, .end-rule, .end-line { animation: none; }
+  .end-screen::before { animation: none; opacity: 0.55; }
+}

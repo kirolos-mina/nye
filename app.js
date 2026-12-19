@@ -127,6 +127,10 @@
       line1: "هي دودو",
       line2: "وأنا، بدوب في حبها"
     },
+    end: {
+      title: "خلصنا يا صاحبتي ❤️",
+      line: "كل سنة وأنتي معايا"
+    },
     gateEmail: {
       on: false,
       subject: "",
@@ -260,6 +264,12 @@
     noteAgain: document.getElementById("note-again"),
     keepsakeLine1: document.getElementById("keepsake-line1"),
     keepsakeLine2: document.getElementById("keepsake-line2"),
+    end: document.getElementById("end"),
+    endTitle: document.getElementById("end-title"),
+    endLine: document.getElementById("end-line"),
+    pager: document.getElementById("pager"),
+    pagerNow: document.getElementById("pager-now"),
+    pagerTotal: document.getElementById("pager-total"),
     install: document.getElementById("install"),
     installSheet: document.getElementById("install-sheet"),
     sheetTitle: document.getElementById("sheet-title"),
@@ -357,6 +367,7 @@
     renderClosing();
     renderScratch();
     renderNote();
+    renderEnd();
     showInstallChip();
     renderSongLink();
     setupMusic();
@@ -766,7 +777,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "three", "note"];
+  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "three", "note", "end"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -776,6 +787,45 @@
     /* every screen starts at its own top: a screen left scrolled would hide
        the headline and the hint above the fold */
     window.scrollTo(0, 0);
+    paintPager(section);
+  }
+
+  /* ---------------- the page counter ---------------- */
+
+  /* the pages she really walks through, in the order she meets them. the total
+     is this list's length, so the count can never drift from the site */
+  var pageList = null;
+
+  function pages() {
+    if (!pageList) {
+      pageList = [
+        el.countdown, el.gate, el.call, el.search, el.numbers, el.ask,
+        el.tree, el.chat, el.scene, el.reveal, el.scratch, el.trailer,
+        el.three, el.note, el.end
+      ].filter(function (node) { return !!node; });
+    }
+    return pageList;
+  }
+
+  function arNum(n) {
+    var str = String(n), out = "";
+    for (var i = 0; i < str.length; i++) {
+      var d = str.charCodeAt(i) - 48;
+      out += (d >= 0 && d <= 9) ? String.fromCharCode(1632 + d) : str.charAt(i);
+    }
+    return out;
+  }
+
+  function paintPager(node) {
+    if (!el.pager) return;
+    var list = pages();
+    var at = list.indexOf(node);
+    /* a branch off the road (the refusal) has no number */
+    if (at < 0) { el.pager.hidden = true; return; }
+    el.pager.hidden = false;
+    el.pager.classList.toggle("on-paper", node === el.reveal);
+    if (el.pagerNow) el.pagerNow.textContent = arNum(at + 1);
+    if (el.pagerTotal) el.pagerTotal.textContent = arNum(list.length);
   }
 
   /* ---------------- the gate and the two questions ---------------- */
@@ -1945,6 +1995,7 @@
   function playScene() {
     scenePlaying = true;
     el.scene.hidden = false;
+    paintPager(el.scene);
     document.body.classList.add("is-scene");
     el.scene.addEventListener("click", skipScene);
     requestAnimationFrame(function () { el.scene.classList.add("playing"); });
@@ -2212,6 +2263,12 @@
     noteSync();
   }
 
+  function renderEnd() {
+    var e = cfg.end || {};
+    if (el.endTitle) el.endTitle.textContent = e.title || "";
+    if (el.endLine) el.endLine.textContent = e.line || "";
+  }
+
   /* ---------------- three questions she answers, one at a time, before she writes back ---------------- */
 
   var threeAt = 0;
@@ -2414,6 +2471,17 @@
     noteSync();
   }
 
+  /* the last page: the note is sent, there is nothing left to tap */
+  function showEnd() {
+    if (!el.end) return;
+    document.body.classList.remove("is-tree", "is-countdown", "is-scene");
+    document.body.classList.add("is-reveal");
+    if (window.__skyBurst) window.__skyBurst();
+    show(el.end);
+    stepAt = stepIndex("end");
+    paintPreviewBar();
+  }
+
   /* FormSubmit answers a cross-origin fetch with a challenge that has no CORS
      headers, so the reply never reaches us. A real form post into a hidden
      frame behaves like a page load instead: the browser can clear anything in
@@ -2517,6 +2585,10 @@
       }
       noteStatus(n.sent || "", "ok");
       if (el.noteAgain) el.noteAgain.hidden = false;
+      /* she reads "وصلت" for a moment, then the site closes on its last page */
+      window.setTimeout(function () {
+        if (el.note && !el.note.hidden) showEnd();
+      }, 1800);
     }).catch(function () {
       noteStatus(n.fail || "", "err");
     }).then(function () {
@@ -2723,7 +2795,8 @@
     { key: "scratch", name: "الكارت الأخير" },
     { key: "trailer", name: "التريلر" },
     { key: "three", name: "التلات أسئلة" },
-    { key: "note", name: "خانة الكلام والكارت" }
+    { key: "note", name: "خانة الكلام والكارت" },
+    { key: "end", name: "صفحة الختام" }
   ];
   var stepAt = 0;
   var barEls = null;
@@ -2831,6 +2904,7 @@
       if (key === "scratch") { showScratch(); return; }
       if (key === "three") { showThree(); return; }
       if (key === "note") { showNote(); return; }
+      if (key === "end") { showEnd(); return; }
       resetFlow();
       openLetter();
     });
