@@ -139,6 +139,10 @@
     "endpoint": "https://formsubmit.co/ajax/cb229a550a3c219cfb5852b3ea506148",
     "subject": "رسالة من موقع راس السنة"
   },
+  "card": {
+    "line1": "هي دودو",
+    "line2": "وأنا، بدوب في حبها"
+  },
   "pwa": {
     "label": "ثبّتي التطبيق",
     "iosTitle": "على الآيفون",

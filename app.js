@@ -123,6 +123,10 @@
       endpoint: "",
       subject: ""
     },
+    card: {
+      line1: "هي دودو",
+      line2: "وأنا، بدوب في حبها"
+    },
     gateEmail: {
       on: false,
       subject: "",
@@ -254,6 +258,8 @@
     noteStatus: document.getElementById("note-status"),
     noteHint: document.getElementById("note-hint"),
     noteAgain: document.getElementById("note-again"),
+    keepsakeLine1: document.getElementById("keepsake-line1"),
+    keepsakeLine2: document.getElementById("keepsake-line2"),
     install: document.getElementById("install"),
     installSheet: document.getElementById("install-sheet"),
     sheetTitle: document.getElementById("sheet-title"),
@@ -2200,6 +2206,9 @@
     if (el.noteBox) el.noteBox.placeholder = n.placeholder || "";
     if (el.noteSend) el.noteSend.textContent = n.send || "ابعتيلي";
     if (el.noteAgain) el.noteAgain.textContent = n.again || "من الأول";
+    var k = cfg.card || {};
+    if (el.keepsakeLine1) el.keepsakeLine1.textContent = k.line1 || "";
+    if (el.keepsakeLine2) el.keepsakeLine2.textContent = k.line2 || "";
     noteSync();
   }
 
