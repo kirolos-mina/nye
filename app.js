@@ -2723,7 +2723,7 @@
     { key: "scratch", name: "الكارت الأخير" },
     { key: "trailer", name: "التريلر" },
     { key: "three", name: "التلات أسئلة" },
-    { key: "note", name: "خانة الكلام" }
+    { key: "note", name: "خانة الكلام والكارت" }
   ];
   var stepAt = 0;
   var barEls = null;

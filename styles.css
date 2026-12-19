@@ -2144,15 +2144,15 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
   position: absolute;
   inset: -18% -12%;
   border-radius: 50%;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(233, 207, 154, 0.26), rgba(233, 207, 154, 0) 70%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(233, 207, 154, 0.34), rgba(233, 207, 154, 0) 70%);
   opacity: 0.34;
   animation: keepBreathe 7s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes keepBreathe {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.46; }
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.62; }
 }
 
 .keepsake > * { position: relative; z-index: 1; }
