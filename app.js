@@ -963,7 +963,6 @@
   function checkGate() {
     if (!gateLocked()) return;
     if (gateMatches(gateCode)) {
-      primeAudio();
       notifyGateOpen();
       el.gate.classList.add("opened");
       /* her words, the questions and the memories are only fetched now */
@@ -3011,8 +3010,6 @@
     /* the preview is his own walk-through: the clock never blocks it */
     if (preview) {
       document.body.classList.add("is-preview");
-      /* his walkthrough can open any screen cold, so any tap is a chance to start the song */
-      document.addEventListener("click", function () { primeAudio(); });
       buildPreviewBar();
       routeStep(preview, true);
       return;
@@ -3136,7 +3133,6 @@
   function routeStep(key, first) {
     stepAt = stepIndex(key);
     paintPreviewBar();
-    if (key !== "countdown" && key !== "songpage") primeAudio();
     if (!first) resetFlow();
     loadPrivate().then(function () {
       if (key === "countdown") { startCountdown(); return; }
