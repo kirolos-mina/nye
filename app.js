@@ -2661,6 +2661,7 @@
     var audioSeen = false;
     var fallbackFrom = 0;
     var lastNow = 0;
+    var stallFrom = 0;
 
     function clock() {
       if (gen !== spGen) return;
@@ -2678,6 +2679,7 @@
          clock carries the words, and while it buffers or pauses the words hold still */
       var now;
       if (playing && typeof t === "number") {
+        stallFrom = 0;
         now = t - sp.startAt;
       } else if (!audioSeen) {
         var waited = (Date.now() - pageStart) / 1000;
@@ -2685,7 +2687,11 @@
         if (!fallbackFrom) fallbackFrom = Date.now() - 8000;
         now = (Date.now() - fallbackFrom) / 1000;
       } else {
-        now = lastNow;
+        /* the song stopped after playing (a blocked embed, a lost connection):
+           the words keep going on the page clock, so the card never freezes
+           without «كمّلي» */
+        if (!stallFrom) stallFrom = Date.now();
+        now = lastNow + (Date.now() - stallFrom) / 1000;
       }
       if (now > lastNow) lastNow = now;
 
@@ -2948,6 +2954,7 @@
       el.songpage.addEventListener("click", function () {
         if (playerState() === 1) return;
         playSongPageSong();
+        typeSongPage();
       });
     }
     if (el.noteAgain) {
