@@ -131,6 +131,15 @@
       title: "خلصنا يا صاحبتي ❤️",
       line: "كل سنة وأنتي معايا"
     },
+    songPage: {
+      label: "",
+      lines: [],
+      song: "",
+      artist: "",
+      next: "كمّلي",
+      youtubeId: "",
+      youtubeUrl: ""
+    },
     gateEmail: {
       on: false,
       subject: "",
@@ -267,6 +276,13 @@
     end: document.getElementById("end"),
     endTitle: document.getElementById("end-title"),
     endLine: document.getElementById("end-line"),
+    songpage: document.getElementById("songpage"),
+    spLabel: document.getElementById("sp-label"),
+    spLyrics: document.getElementById("sp-lyrics"),
+    spSong: document.getElementById("sp-song"),
+    spSongText: document.getElementById("sp-song-text"),
+    spNext: document.getElementById("sp-next"),
+    spLink: document.getElementById("sp-link"),
     pager: document.getElementById("pager"),
     pagerNow: document.getElementById("pager-now"),
     pagerTotal: document.getElementById("pager-total"),
@@ -367,6 +383,7 @@
     renderClosing();
     renderScratch();
     renderNote();
+    renderSongPage();
     renderEnd();
     showInstallChip();
     renderSongLink();
@@ -607,6 +624,7 @@
 
   var musicAvailable = false;
   var ytId = "";
+  var ytVideo = "";
   var ytFrame = null;
   var ytBooted = false;
   var songStarted = false;
@@ -705,18 +723,20 @@
   }
 
   function ytSrc(autoplay) {
+    var vid = ytVideo || ytId;
     var q = ["enablejsapi=1", "playsinline=1", "controls=0", "rel=0",
       "modestbranding=1", "iv_load_policy=3", "disablekb=1", "fs=0",
-      "loop=1", "playlist=" + encodeURIComponent(ytId),
+      "loop=1", "playlist=" + encodeURIComponent(vid),
       "autoplay=" + (autoplay ? 1 : 0)];
     if (location.origin && location.origin !== "null") q.push("origin=" + encodeURIComponent(location.origin));
-    return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(ytId) + "?" + q.join("&");
+    return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?" + q.join("&");
   }
 
   /* the frame is ours, so it carries allow="autoplay" (Android needs it);
      it is rebuilt inside her gesture, which is what lets iOS start the sound */
-  function mountYouTube(autoplay) {
-    if (!ytId || !el.yt) return;
+  function mountYouTube(autoplay, id) {
+    if (id) ytVideo = id;
+    if (!(ytVideo || ytId) || !el.yt) return;
     if (ytFrame && ytFrame.parentNode) ytFrame.parentNode.removeChild(ytFrame);
     ytPlayer = null;
     ytReady = false;
@@ -777,7 +797,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "three", "note", "end"];
+  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "three", "note", "songpage", "end"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -801,7 +821,7 @@
       pageList = [
         el.countdown, el.gate, el.call, el.search, el.numbers, el.ask,
         el.tree, el.chat, el.scene, el.reveal, el.scratch, el.trailer,
-        el.three, el.note, el.end
+        el.three, el.note, el.songpage, el.end
       ].filter(function (node) { return !!node; });
     }
     return pageList;
@@ -2482,6 +2502,149 @@
     paintPreviewBar();
   }
 
+  /* ---------------- the song card: one song, three lines ---------------- */
+
+  var spGen = 0;
+  var spTimers = [];
+
+  function songPageCfg() {
+    var sp = cfg.songPage || {};
+    var list = Array.isArray(sp.lines) ? sp.lines : [];
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+      var t = String(list[i] || "").trim();
+      if (t) lines.push(t);
+    }
+    return {
+      label: sp.label || "",
+      lines: lines,
+      song: sp.song || "",
+      artist: sp.artist || "",
+      next: sp.next || "كمّلي",
+      youtubeId: String(sp.youtubeId || "").trim(),
+      youtubeUrl: String(sp.youtubeUrl || "").trim()
+    };
+  }
+
+  function renderSongPage() {
+    var sp = songPageCfg();
+    if (el.spLabel) el.spLabel.textContent = sp.label;
+    if (el.spNext) el.spNext.textContent = sp.next;
+    var title = [sp.song, sp.artist].filter(function (x) { return !!x; }).join(" · ");
+    if (el.spSong) el.spSong.hidden = !title;
+    if (el.spSongText) el.spSongText.textContent = title;
+    if (el.spLyrics) {
+      el.spLyrics.innerHTML = "";
+      for (var i = 0; i < sp.lines.length; i++) {
+        var line = document.createElement("p");
+        line.className = "sp-line";
+        el.spLyrics.appendChild(line);
+      }
+    }
+    if (el.spLink) {
+      el.spLink.innerHTML = "";
+      if (sp.youtubeUrl) {
+        var a = document.createElement("a");
+        a.href = sp.youtubeUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "لو الأغنية مش شغالة، افتحيها من هنا";
+        el.spLink.appendChild(a);
+      }
+      el.spLink.hidden = true;
+    }
+  }
+
+  function playSongPageSong() {
+    var sp = songPageCfg();
+    if (audio) { try { audio.pause(); } catch (e) {} }
+    if (!sp.youtubeId) {
+      try { if (ytPlayer && ytReady) ytPlayer.stopVideo(); } catch (e) {}
+      return;
+    }
+    ytVideo = sp.youtubeId;
+    if (ytPlayer && ytReady) {
+      try {
+        ytPlayer.loadVideoById(sp.youtubeId);
+        ytPlayer.unMute();
+        ytPlayer.setVolume(100);
+        ytPlayer.playVideo();
+        songStarted = true;
+        watchSongPageAudio();
+        return;
+      } catch (e) {}
+    }
+    songStarted = true;
+    mountYouTube(true, sp.youtubeId);
+    watchSongPageAudio();
+  }
+
+  function watchSongPageAudio() {
+    spTimers.push(window.setTimeout(function () {
+      if (playerState() === 1) return;
+      if (el.spLink) el.spLink.hidden = false;
+    }, 6000));
+  }
+
+  function typeSongPage() {
+    var sp = songPageCfg();
+    spGen += 1;
+    var gen = spGen;
+    spTimers.forEach(function (t) { window.clearTimeout(t); });
+    spTimers = [];
+    var nodes = el.spLyrics ? [].slice.call(el.spLyrics.children) : [];
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = "";
+      nodes[i].classList.remove("typing", "done");
+    }
+    if (el.spNext) el.spNext.hidden = true;
+    if (el.spLink) el.spLink.hidden = true;
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function finishAll() {
+      for (var i = 0; i < nodes.length; i++) {
+        nodes[i].textContent = sp.lines[i] || "";
+        nodes[i].classList.add("done");
+      }
+      if (el.spNext) el.spNext.hidden = false;
+    }
+
+    if (reduce || !nodes.length) { finishAll(); return; }
+
+    var li = 0;
+    var ci = 0;
+
+    function step() {
+      if (gen !== spGen) return;
+      if (li >= nodes.length) { if (el.spNext) el.spNext.hidden = false; return; }
+      var node = nodes[li];
+      var text = sp.lines[li] || "";
+      node.classList.add("typing");
+      ci += 1;
+      node.textContent = text.slice(0, ci);
+      if (ci < text.length) { spTimers.push(window.setTimeout(step, 48)); return; }
+      node.classList.remove("typing");
+      node.classList.add("done");
+      li += 1;
+      ci = 0;
+      spTimers.push(window.setTimeout(step, 430));
+    }
+
+    spTimers.push(window.setTimeout(step, 650));
+  }
+
+  function showSongPage() {
+    if (!el.songpage) { showEnd(); return; }
+    document.body.classList.remove("is-tree", "is-countdown", "is-scene");
+    document.body.classList.add("is-reveal");
+    show(el.songpage);
+    stepAt = stepIndex("songpage");
+    paintPreviewBar();
+    playSongPageSong();
+    typeSongPage();
+  }
+
   /* FormSubmit answers a cross-origin fetch with a challenge that has no CORS
      headers, so the reply never reaches us. A real form post into a hidden
      frame behaves like a page load instead: the browser can clear anything in
@@ -2585,9 +2748,9 @@
       }
       noteStatus(n.sent || "", "ok");
       if (el.noteAgain) el.noteAgain.hidden = false;
-      /* she reads "وصلت" for a moment, then the site closes on its last page */
+      /* she reads "وصلت" for a moment, then the song card opens */
       window.setTimeout(function () {
-        if (el.note && !el.note.hidden) showEnd();
+        if (el.note && !el.note.hidden) showSongPage();
       }, 1800);
     }).catch(function () {
       noteStatus(n.fail || "", "err");
@@ -2709,6 +2872,13 @@
     if (el.toNote) el.toNote.addEventListener("click", showTrailer);
     if (el.noteForm) el.noteForm.addEventListener("submit", sendNote);
     if (el.noteBox) el.noteBox.addEventListener("input", noteSync);
+    if (el.spNext) el.spNext.addEventListener("click", showEnd);
+    if (el.songpage) {
+      el.songpage.addEventListener("click", function () {
+        if (playerState() === 1) return;
+        playSongPageSong();
+      });
+    }
     if (el.noteAgain) {
       el.noteAgain.addEventListener("click", function () {
         resetFlow();
@@ -2796,6 +2966,7 @@
     { key: "trailer", name: "التريلر" },
     { key: "three", name: "التلات أسئلة" },
     { key: "note", name: "خانة الكلام والكارت" },
+    { key: "songpage", name: "كارت الأغنية" },
     { key: "end", name: "صفحة الختام" }
   ];
   var stepAt = 0;
@@ -2872,6 +3043,9 @@
     chatGen++;
     trGen++;
     if (trTimer) { clearTimeout(trTimer); trTimer = null; }
+    spGen += 1;
+    spTimers.forEach(function (t) { clearTimeout(t); });
+    spTimers = [];
     callAnswered = false;
     if (el.callBtns) el.callBtns.hidden = false;
     if (el.callRetry) el.callRetry.hidden = true;
@@ -2904,6 +3078,7 @@
       if (key === "scratch") { showScratch(); return; }
       if (key === "three") { showThree(); return; }
       if (key === "note") { showNote(); return; }
+      if (key === "songpage") { showSongPage(); return; }
       if (key === "end") { showEnd(); return; }
       resetFlow();
       openLetter();

@@ -128,5 +128,18 @@
         "img": "c14.jpg"
       }
     ]
+  },
+  "songPage": {
+    "label": "كما قال الشاعر وائل جسار",
+    "lines": [
+      "عمري بحالو مفيش غيرك قدامي وعليك",
+      "أنا كل كلامي وبقيت حابب أيامي وانت",
+      "وياي بتحييني"
+    ],
+    "song": "ما تغيبش ثواني",
+    "artist": "وائل جسار",
+    "next": "كمّلي",
+    "youtubeId": "suoo4csd_WE",
+    "youtubeUrl": "https://www.youtube.com/watch?v=suoo4csd_WE"
   }
 }

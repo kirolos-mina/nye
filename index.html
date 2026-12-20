@@ -13,12 +13,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Happy New Year">
-<link rel="apple-touch-icon" href="icon-180.png?v=33">
+<link rel="apple-touch-icon" href="icon-180.png?v=34">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c1.2 6.1 5.2 10.1 11.3 11.3C21.2 14.5 17.2 18.5 16 24.6 14.8 18.5 10.8 14.5 4.7 13.3 10.8 12.1 14.8 8.1 16 2Z' fill='%23e9cf9a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:wght@300;400;500&family=Great+Vibes&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=33">
+<link rel="stylesheet" href="styles.css?v=34">
 </head>
 <body class="is-tree">
 
@@ -252,7 +252,19 @@
     <button id="note-again" class="ghost-btn" type="button" hidden>من الأول</button>
   </section>
 
-  <!-- 6. the closing page: the site is done, the year is not -->
+  <!-- 6. the song card: one song, three lines, then the last page -->
+  <section id="songpage" class="screen songpage" hidden>
+    <p class="sp-label" id="sp-label">كما قال الشاعر وائل جسار</p>
+    <div class="sp-lyrics" id="sp-lyrics"></div>
+    <div class="sp-song" id="sp-song" hidden>
+      <span class="sp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="sp-song-text"></span>
+    </div>
+    <button id="sp-next" class="gold-btn" type="button" hidden>كمّلي</button>
+    <p class="sp-link" id="sp-link" hidden></p>
+  </section>
+
+  <!-- 7. the closing page: the site is done, the year is not -->
   <section id="end" class="screen end-screen" hidden>
     <h2 class="end-title" id="end-title">خلصنا يا صاحبتي ❤️</h2>
     <span class="gold-rule end-rule" aria-hidden="true"><i></i></span>
@@ -416,6 +428,6 @@
 
 <div id="yt" class="yt" aria-hidden="true"></div>
 
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
