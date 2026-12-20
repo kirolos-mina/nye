@@ -134,6 +134,7 @@
     songPage: {
       label: "",
       audio: "",
+      stopAt: 0,
       lines: [],
       song: "",
       artist: "",
@@ -2536,6 +2537,7 @@
       artist: sp.artist || "",
       next: sp.next || "كمّلي",
       audio: String(sp.audio || "").trim(),
+      stopAt: (typeof sp.stopAt === "number") ? sp.stopAt : (Number(sp.stopAt) || 0),
       youtubeId: String(sp.youtubeId || "").trim(),
       youtubeUrl: String(sp.youtubeUrl || "").trim()
     };
@@ -2631,6 +2633,35 @@
     watchSongPageAudio();
   }
 
+  var spStopDone = false;
+  var spStopWatch = null;
+  var spFadeTimer = null;
+
+  /* the clip ends on the last word: a short fade, then silence */
+  function watchCardStop() {
+    if (spStopWatch) window.clearInterval(spStopWatch);
+    spStopDone = false;
+    spStopWatch = window.setInterval(function () {
+      var sp = songPageCfg();
+      if (spStopDone || !(sp.stopAt > 0)) return;
+      if (!(sp.audio && spAudio && !spAudioBroken)) return;
+      if (spAudio.currentTime < sp.stopAt) return;
+      spStopDone = true;
+      window.clearInterval(spStopWatch);
+      spStopWatch = null;
+      var from = spAudio.volume || 1;
+      var steps = 7;
+      var i = 0;
+      function fade() {
+        i += 1;
+        try { spAudio.volume = Math.max(0, from * (1 - i / steps)); } catch (e) {}
+        if (i < steps) { spFadeTimer = window.setTimeout(fade, 50); return; }
+        try { spAudio.pause(); spAudio.volume = from; } catch (e) {}
+      }
+      fade();
+    }, 100);
+  }
+
   function playSongPageSong() {
     var sp = songPageCfg();
     if (sp.audio && !spAudioBroken) {
@@ -2643,6 +2674,7 @@
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () {});
       watchSongPageAudio();
+      watchCardStop();
       return;
     }
     playSongPageYoutube();
@@ -2700,12 +2732,23 @@
       next = i + 1;
       typingNow = true;
       var ci = 0;
+      /* 140ms a letter, and never so slow that a line is still typing when the
+         next one starts (or when the clip stops) */
+      var stepMs = 140;
+      var from = (sp.lines[i] && typeof sp.lines[i].at === "number") ? sp.lines[i].at + spShift : i * 6;
+      var until = null;
+      if (sp.lines[i + 1] && typeof sp.lines[i + 1].at === "number") until = sp.lines[i + 1].at + spShift;
+      else if (sp.stopAt > 0) until = sp.stopAt;
+      if (until !== null && text.length) {
+        var room = (until - from) * 1000;
+        if (room > 0) stepMs = Math.min(140, Math.max(45, Math.floor(room / text.length)));
+      }
       node.classList.add("typing");
       function step() {
         if (gen !== spGen) return;
         ci += 1;
         node.textContent = text.slice(0, ci);
-        if (ci < text.length) { spTimers.push(window.setTimeout(step, 95)); return; }
+        if (ci < text.length) { spTimers.push(window.setTimeout(step, stepMs)); return; }
         node.classList.remove("typing");
         node.classList.add("done");
         typingNow = false;
