@@ -625,6 +625,7 @@
   var musicAvailable = false;
   var ytId = "";
   var ytVideo = "";
+  var ytStart = 0;
   var ytFrame = null;
   var ytBooted = false;
   var songStarted = false;
@@ -728,6 +729,7 @@
       "modestbranding=1", "iv_load_policy=3", "disablekb=1", "fs=0",
       "loop=1", "playlist=" + encodeURIComponent(vid),
       "autoplay=" + (autoplay ? 1 : 0)];
+    if (ytStart > 0) q.push("start=" + Math.round(ytStart));
     if (location.origin && location.origin !== "null") q.push("origin=" + encodeURIComponent(location.origin));
     return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?" + q.join("&");
   }
@@ -961,6 +963,7 @@
   function checkGate() {
     if (!gateLocked()) return;
     if (gateMatches(gateCode)) {
+      primeAudio();
       notifyGateOpen();
       el.gate.classList.add("opened");
       /* her words, the questions and the memories are only fetched now */
@@ -2494,6 +2497,7 @@
   /* the last page: the note is sent, there is nothing left to tap */
   function showEnd() {
     if (!el.end) return;
+    stopSpClock();
     document.body.classList.remove("is-tree", "is-countdown", "is-scene");
     document.body.classList.add("is-reveal");
     if (window.__skyBurst) window.__skyBurst();
@@ -2512,12 +2516,22 @@
     var list = Array.isArray(sp.lines) ? sp.lines : [];
     var lines = [];
     for (var i = 0; i < list.length; i++) {
-      var t = String(list[i] || "").trim();
-      if (t) lines.push(t);
+      var raw = list[i];
+      var text = "";
+      var at = null;
+      if (raw && typeof raw === "object") {
+        text = String(raw.text || "").trim();
+        if (typeof raw.at === "number") at = raw.at;
+        else if (raw.at !== undefined && raw.at !== null && String(raw.at).trim() !== "" && !isNaN(Number(raw.at))) at = Number(raw.at);
+      } else {
+        text = String(raw || "").trim();
+      }
+      if (text) lines.push({ text: text, at: at });
     }
     return {
       label: sp.label || "",
       lines: lines,
+      startAt: (typeof sp.startAt === "number") ? sp.startAt : (Number(sp.startAt) || 0),
       song: sp.song || "",
       artist: sp.artist || "",
       next: sp.next || "كمّلي",
@@ -2563,9 +2577,10 @@
       return;
     }
     ytVideo = sp.youtubeId;
+    ytStart = sp.startAt > 0 ? sp.startAt : 0;
     if (ytPlayer && ytReady) {
       try {
-        ytPlayer.loadVideoById(sp.youtubeId);
+        ytPlayer.loadVideoById({ videoId: sp.youtubeId, startSeconds: ytStart });
         ytPlayer.unMute();
         ytPlayer.setVolume(100);
         ytPlayer.playVideo();
@@ -2586,10 +2601,19 @@
     }, 6000));
   }
 
+  var spClock = null;
+
+  function stopSpClock() {
+    if (spClock) { window.clearTimeout(spClock); spClock = null; }
+  }
+
+  /* the words come with the song: every line starts at its own second of the audio,
+     read from the player itself, so a pause or a seek takes the words with it */
   function typeSongPage() {
     var sp = songPageCfg();
     spGen += 1;
     var gen = spGen;
+    stopSpClock();
     spTimers.forEach(function (t) { window.clearTimeout(t); });
     spTimers = [];
     var nodes = el.spLyrics ? [].slice.call(el.spLyrics.children) : [];
@@ -2604,7 +2628,7 @@
 
     function finishAll() {
       for (var i = 0; i < nodes.length; i++) {
-        nodes[i].textContent = sp.lines[i] || "";
+        nodes[i].textContent = sp.lines[i] ? sp.lines[i].text : "";
         nodes[i].classList.add("done");
       }
       if (el.spNext) el.spNext.hidden = false;
@@ -2612,26 +2636,56 @@
 
     if (reduce || !nodes.length) { finishAll(); return; }
 
-    var li = 0;
-    var ci = 0;
+    var pageStart = Date.now();
+    var next = 0;
+    var typingNow = false;
 
-    function step() {
-      if (gen !== spGen) return;
-      if (li >= nodes.length) { if (el.spNext) el.spNext.hidden = false; return; }
-      var node = nodes[li];
-      var text = sp.lines[li] || "";
+    function startLine(i) {
+      var node = nodes[i];
+      var text = (sp.lines[i] && sp.lines[i].text) || "";
+      next = i + 1;
+      typingNow = true;
+      var ci = 0;
       node.classList.add("typing");
-      ci += 1;
-      node.textContent = text.slice(0, ci);
-      if (ci < text.length) { spTimers.push(window.setTimeout(step, 48)); return; }
-      node.classList.remove("typing");
-      node.classList.add("done");
-      li += 1;
-      ci = 0;
-      spTimers.push(window.setTimeout(step, 430));
+      function step() {
+        if (gen !== spGen) return;
+        ci += 1;
+        node.textContent = text.slice(0, ci);
+        if (ci < text.length) { spTimers.push(window.setTimeout(step, 95)); return; }
+        node.classList.remove("typing");
+        node.classList.add("done");
+        typingNow = false;
+      }
+      step();
     }
 
-    spTimers.push(window.setTimeout(step, 650));
+    function clock() {
+      if (gen !== spGen) return;
+      var playing = false;
+      var t = null;
+      try {
+        if (ytPlayer && ytReady) {
+          playing = ytPlayer.getPlayerState() === 1;
+          t = ytPlayer.getCurrentTime();
+        }
+      } catch (e) { playing = false; }
+      /* the audio is the clock; if it never starts, the page clock keeps the words moving */
+      var now = (playing && typeof t === "number") ? (t - sp.startAt) : (Date.now() - pageStart) / 1000;
+
+      if (!typingNow && next < nodes.length) {
+        var at = sp.lines[next] ? sp.lines[next].at : null;
+        if (typeof at !== "number") at = next * 6;
+        if (now >= at - 0.2) { startLine(next); }
+      }
+      if (next >= nodes.length && !typingNow) {
+        if (el.spNext) el.spNext.hidden = false;
+        spClock = null;
+        return;
+      }
+      spClock = window.setTimeout(clock, 200);
+    }
+
+    spClock = window.setTimeout(clock, 250);
   }
 
   function showSongPage() {
@@ -3044,6 +3098,7 @@
     trGen++;
     if (trTimer) { clearTimeout(trTimer); trTimer = null; }
     spGen += 1;
+    stopSpClock();
     spTimers.forEach(function (t) { clearTimeout(t); });
     spTimers = [];
     callAnswered = false;
@@ -3061,6 +3116,7 @@
   function routeStep(key, first) {
     stepAt = stepIndex(key);
     paintPreviewBar();
+    if (key !== "countdown" && key !== "songpage") primeAudio();
     if (!first) resetFlow();
     loadPrivate().then(function () {
       if (key === "countdown") { startCountdown(); return; }
