@@ -2580,6 +2580,7 @@
   function spAudioEl() {
     if (spAudio) return spAudio;
     spAudio = document.createElement("audio");
+    window.__spAudio = spAudio;
     spAudio.preload = "auto";
     spAudio.setAttribute("playsinline", "");
     spAudio.addEventListener("error", function () {
