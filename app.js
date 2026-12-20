@@ -2698,7 +2698,7 @@
       if (!typingNow && next < nodes.length) {
         var at = sp.lines[next] ? sp.lines[next].at : null;
         if (typeof at !== "number") at = next * 6;
-        if (now >= at - 0.2) { startLine(next); }
+        if (now >= at + spShift - 0.2) { startLine(next); }
       }
       if (next >= nodes.length && !typingNow) {
         if (el.spNext) el.spNext.hidden = false;
@@ -2711,6 +2711,116 @@
     spClock = window.setTimeout(clock, 250);
   }
 
+  /* ---------------- the timing nudge: preview only ---------------- */
+
+  var spShift = 0;
+  var spTuneEls = null;
+  var spTuneFlash = null;
+
+  function spShiftText(v) {
+    var s = Math.round(v * 10) / 10;
+    var sign = s < 0 ? "\u2212" : (s > 0 ? "+" : "");
+    return "الإزاحة: " + sign + Math.abs(s).toFixed(1) + " ث";
+  }
+
+  function loadSpShift() {
+    try {
+      var raw = window.localStorage.getItem("nye.spShift");
+      if (raw !== null) {
+        var v = parseFloat(raw);
+        if (!isNaN(v)) spShift = Math.round(v * 10) / 10;
+      }
+    } catch (e) {}
+  }
+
+  function saveSpShift() {
+    try { window.localStorage.setItem("nye.spShift", String(spShift)); } catch (e) {}
+  }
+
+  function paintSpTune() {
+    if (!spTuneEls) return;
+    spTuneEls.read.textContent = spShiftText(spShift);
+  }
+
+  function flashSpTune(msg) {
+    if (!spTuneEls) return;
+    spTuneEls.read.textContent = msg;
+    if (spTuneFlash) window.clearTimeout(spTuneFlash);
+    spTuneFlash = window.setTimeout(function () { spTuneFlash = null; paintSpTune(); }, 1400);
+  }
+
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      var box = document.createElement("textarea");
+      box.value = text;
+      box.setAttribute("readonly", "");
+      box.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+      document.body.appendChild(box);
+      box.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(box);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function nudgeSpShift(delta) {
+    spShift = Math.round((spShift + delta) * 10) / 10;
+    if (spShift > 30) spShift = 30;
+    if (spShift < -30) spShift = -30;
+    saveSpShift();
+    paintSpTune();
+    /* the words re-read the song from where it is now, with the new nudge */
+    typeSongPage();
+  }
+
+  function buildSpTune() {
+    if (spTuneEls || !el.songpage) return;
+    loadSpShift();
+    var bar = document.createElement("div");
+    bar.className = "sp-tune";
+    bar.innerHTML =
+      '<span class="sp-tune-hint">حرّك لحد ما الكلام يطلع مع الغنا</span>' +
+      '<span class="sp-tune-row">' +
+        '<button type="button" class="sp-tune-btn" id="sp-early">بدري</button>' +
+        '<span class="sp-tune-read" id="sp-read"></span>' +
+        '<button type="button" class="sp-tune-btn" id="sp-late">متأخر</button>' +
+      '</span>' +
+      '<span class="sp-tune-row">' +
+        '<button type="button" class="sp-tune-btn wide" id="sp-restart">أعد من الأول</button>' +
+        '<button type="button" class="sp-tune-btn wide" id="sp-copy">نسخ الرقم</button>' +
+      '</span>';
+    el.songpage.appendChild(bar);
+    spTuneEls = {
+      bar: bar,
+      read: bar.querySelector("#sp-read"),
+      early: bar.querySelector("#sp-early"),
+      late: bar.querySelector("#sp-late"),
+      restart: bar.querySelector("#sp-restart"),
+      copy: bar.querySelector("#sp-copy")
+    };
+    spTuneEls.early.addEventListener("click", function () { nudgeSpShift(-0.5); });
+    spTuneEls.late.addEventListener("click", function () { nudgeSpShift(0.5); });
+    spTuneEls.restart.addEventListener("click", function () {
+      spShift = 0;
+      saveSpShift();
+      paintSpTune();
+      playSongPageSong();
+      typeSongPage();
+    });
+    spTuneEls.copy.addEventListener("click", function () {
+      var txt = String(Math.round(spShift * 10) / 10);
+      copyText(txt);
+      flashSpTune("اتنسخ " + txt);
+    });
+    paintSpTune();
+  }
+
   function showSongPage() {
     if (!el.songpage) { showEnd(); return; }
     document.body.classList.remove("is-tree", "is-countdown", "is-scene");
@@ -2718,6 +2828,7 @@
     show(el.songpage);
     stepAt = stepIndex("songpage");
     paintPreviewBar();
+    if (preview === "songpage") buildSpTune();
     playSongPageSong();
     typeSongPage();
   }
@@ -2951,7 +3062,8 @@
     if (el.noteBox) el.noteBox.addEventListener("input", noteSync);
     if (el.spNext) el.spNext.addEventListener("click", showEnd);
     if (el.songpage) {
-      el.songpage.addEventListener("click", function () {
+      el.songpage.addEventListener("click", function (e) {
+        if (e.target && e.target.closest && e.target.closest(".sp-tune")) return;
         if (playerState() === 1) return;
         playSongPageSong();
         typeSongPage();
