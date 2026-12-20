@@ -3322,3 +3322,41 @@ body.is-preview .tree-screen { padding-top: calc(58px + env(safe-area-inset-top)
   text-align: center;
   direction: ltr;
 }
+
+/* the song card is meant to be screenshotted: nothing but the words, the music
+   and «كمّلي» */
+body.is-songpage .pbar,
+body.is-songpage .pager { display: none !important; }
+
+body.is-songpage .songpage {
+  min-height: 100svh;
+  min-height: 100vh;
+  padding: 0 26px calc(9vh + env(safe-area-inset-bottom));
+  justify-content: center;
+}
+
+body.is-songpage .sp-label { margin: 0 0 34px; font-size: 13px; }
+
+body.is-songpage .sp-lyrics { gap: 30px; }
+
+body.is-songpage .sp-line {
+  font-size: clamp(23px, 7.3vw, 33px);
+  line-height: 1.9;
+}
+
+body.is-songpage .sp-song { display: none; }
+
+body.is-songpage #sp-next { margin-top: 46px; }
+
+.sp-tune-x {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  border: 0;
+  background: none;
+  color: rgba(233, 207, 154, 0.55);
+  font-size: 18px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+}

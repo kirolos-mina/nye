@@ -808,6 +808,8 @@
       var node = el[key];
       if (node) node.hidden = node !== section;
     });
+    /* the song card is meant to be screenshotted: nothing on it but the words */
+    document.body.classList.toggle("is-songpage", section === el.songpage);
     /* every screen starts at its own top: a screen left scrolled would hide
        the headline and the hint above the fold */
     window.scrollTo(0, 0);
@@ -2877,6 +2879,7 @@
     var bar = document.createElement("div");
     bar.className = "sp-tune";
     bar.innerHTML =
+      '<button type="button" class="sp-tune-x" id="sp-tune-x" aria-label="إخفاء">&times;</button>' +
       '<span class="sp-tune-hint">حرّك لحد ما الكلام يطلع مع الغنا</span>' +
       '<span class="sp-tune-row">' +
         '<button type="button" class="sp-tune-btn" id="sp-early">بدري</button>' +
@@ -2894,8 +2897,10 @@
       early: bar.querySelector("#sp-early"),
       late: bar.querySelector("#sp-late"),
       restart: bar.querySelector("#sp-restart"),
-      copy: bar.querySelector("#sp-copy")
+      copy: bar.querySelector("#sp-copy"),
+      x: bar.querySelector("#sp-tune-x")
     };
+    spTuneEls.x.addEventListener("click", function () { bar.hidden = true; });
     spTuneEls.early.addEventListener("click", function () { nudgeSpShift(-0.5); });
     spTuneEls.late.addEventListener("click", function () { nudgeSpShift(0.5); });
     spTuneEls.restart.addEventListener("click", function () {
