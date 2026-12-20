@@ -133,6 +133,7 @@
     },
     songPage: {
       label: "",
+      audio: "",
       lines: [],
       song: "",
       artist: "",
@@ -2534,6 +2535,7 @@
       song: sp.song || "",
       artist: sp.artist || "",
       next: sp.next || "كمّلي",
+      audio: String(sp.audio || "").trim(),
       youtubeId: String(sp.youtubeId || "").trim(),
       youtubeUrl: String(sp.youtubeUrl || "").trim()
     };
@@ -2568,13 +2570,48 @@
     }
   }
 
-  function playSongPageSong() {
-    var sp = songPageCfg();
+  var spAudio = null;
+  var spAudioBroken = false;
+
+  function showSpLink() {
+    if (el.spLink) el.spLink.hidden = false;
+  }
+
+  function spAudioEl() {
+    if (spAudio) return spAudio;
+    spAudio = document.createElement("audio");
+    spAudio.preload = "auto";
+    spAudio.setAttribute("playsinline", "");
+    spAudio.addEventListener("error", function () {
+      /* the clip did not load: the card falls back to the song on YouTube */
+      spAudioBroken = true;
+      playSongPageYoutube();
+    });
+    return spAudio;
+  }
+
+  /* the site's own song stops here; the card carries its own clip */
+  function stopSiteSong() {
     if (audio) { try { audio.pause(); } catch (e) {} }
-    if (!sp.youtubeId) {
-      try { if (ytPlayer && ytReady) ytPlayer.stopVideo(); } catch (e) {}
-      return;
-    }
+    try { if (ytPlayer && ytReady) ytPlayer.pauseVideo(); } catch (e) {}
+  }
+
+  function spPlaying() {
+    var sp = songPageCfg();
+    if (sp.audio && spAudio && !spAudioBroken) return !spAudio.paused && !spAudio.ended;
+    try { return ytPlayer && ytReady && ytPlayer.getPlayerState() === 1; } catch (e) { return false; }
+  }
+
+  function spTime() {
+    var sp = songPageCfg();
+    if (sp.audio && spAudio && !spAudioBroken) return spAudio.currentTime;
+    try { if (ytPlayer && ytReady) return ytPlayer.getCurrentTime(); } catch (e) {}
+    return null;
+  }
+
+  function playSongPageYoutube() {
+    var sp = songPageCfg();
+    if (!sp.youtubeId) { showSpLink(); return; }
     ytVideo = sp.youtubeId;
     ytStart = sp.startAt > 0 ? sp.startAt : 0;
     if (ytPlayer && ytReady) {
@@ -2593,10 +2630,27 @@
     watchSongPageAudio();
   }
 
+  function playSongPageSong() {
+    var sp = songPageCfg();
+    if (sp.audio && !spAudioBroken) {
+      stopSiteSong();
+      var a = spAudioEl();
+      if (a.getAttribute("src") !== sp.audio) a.setAttribute("src", sp.audio);
+      try { a.currentTime = sp.startAt > 0 ? sp.startAt : 0; } catch (e) {}
+      a.muted = false;
+      a.volume = 1;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () {});
+      watchSongPageAudio();
+      return;
+    }
+    playSongPageYoutube();
+  }
+
   function watchSongPageAudio() {
     spTimers.push(window.setTimeout(function () {
-      if (playerState() === 1) return;
-      if (el.spLink) el.spLink.hidden = false;
+      if (spPlaying()) return;
+      showSpLink();
     }, 6000));
   }
 
@@ -2665,14 +2719,8 @@
 
     function clock() {
       if (gen !== spGen) return;
-      var playing = false;
-      var t = null;
-      try {
-        if (ytPlayer && ytReady) {
-          playing = ytPlayer.getPlayerState() === 1;
-          t = ytPlayer.getCurrentTime();
-        }
-      } catch (e) { playing = false; }
+      var playing = spPlaying();
+      var t = spTime();
       if (playing && typeof t === "number") audioSeen = true;
 
       /* the audio is the clock. it gets eight seconds to start; after that the page
@@ -3064,7 +3112,7 @@
     if (el.songpage) {
       el.songpage.addEventListener("click", function (e) {
         if (e.target && e.target.closest && e.target.closest(".sp-tune")) return;
-        if (playerState() === 1) return;
+        if (spPlaying()) return;
         playSongPageSong();
         typeSongPage();
       });

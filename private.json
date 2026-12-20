@@ -131,7 +131,7 @@
   },
   "songPage": {
     "label": "كما قال الشاعر وائل جسار",
-    "startAt": 133,
+    "startAt": 0,
     "lines": [
       {
         "text": "عمري بحالو مفيش غيرك قدامي وعليك",
@@ -139,17 +139,18 @@
       },
       {
         "text": "أنا كل كلامي وبقيت حابب أيامي",
-        "at": 6
+        "at": 4.5
       },
       {
         "text": "من يومك وانت حبيبي",
-        "at": 12
+        "at": 9
       }
     ],
     "song": "ما تغيبش ثواني",
     "artist": "وائل جسار",
     "next": "كمّلي",
     "youtubeId": "suoo4csd_WE",
-    "youtubeUrl": "https://www.youtube.com/watch?v=suoo4csd_WE"
+    "youtubeUrl": "https://www.youtube.com/watch?v=suoo4csd_WE",
+    "audio": "wael.mp3"
   }
 }
