@@ -2659,6 +2659,10 @@
       step();
     }
 
+    var audioSeen = false;
+    var fallbackFrom = 0;
+    var lastNow = 0;
+
     function clock() {
       if (gen !== spGen) return;
       var playing = false;
@@ -2669,8 +2673,22 @@
           t = ytPlayer.getCurrentTime();
         }
       } catch (e) { playing = false; }
-      /* the audio is the clock; if it never starts, the page clock keeps the words moving */
-      var now = (playing && typeof t === "number") ? (t - sp.startAt) : (Date.now() - pageStart) / 1000;
+      if (playing && typeof t === "number") audioSeen = true;
+
+      /* the audio is the clock. it gets eight seconds to start; after that the page
+         clock carries the words, and while it buffers or pauses the words hold still */
+      var now;
+      if (playing && typeof t === "number") {
+        now = t - sp.startAt;
+      } else if (!audioSeen) {
+        var waited = (Date.now() - pageStart) / 1000;
+        if (waited < 8) { spClock = window.setTimeout(clock, 200); return; }
+        if (!fallbackFrom) fallbackFrom = Date.now() - 8000;
+        now = (Date.now() - fallbackFrom) / 1000;
+      } else {
+        now = lastNow;
+      }
+      if (now > lastNow) lastNow = now;
 
       if (!typingNow && next < nodes.length) {
         var at = sp.lines[next] ? sp.lines[next].at : null;
@@ -2993,6 +3011,8 @@
     /* the preview is his own walk-through: the clock never blocks it */
     if (preview) {
       document.body.classList.add("is-preview");
+      /* his walkthrough can open any screen cold, so any tap is a chance to start the song */
+      document.addEventListener("click", function () { primeAudio(); });
       buildPreviewBar();
       routeStep(preview, true);
       return;
