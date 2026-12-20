@@ -3360,3 +3360,5 @@ body.is-songpage #sp-next { margin-top: 46px; }
   padding: 4px 6px;
   cursor: pointer;
 }
+
+.sp-tune[hidden] { display: none; }
