@@ -3331,7 +3331,7 @@ body.is-songpage .pager { display: none !important; }
 body.is-songpage .songpage {
   min-height: 100svh;
   min-height: 100vh;
-  padding: 0 26px calc(9vh + env(safe-area-inset-bottom));
+  padding: 0 26px calc(2vh + env(safe-area-inset-bottom));
   justify-content: center;
 }
 
