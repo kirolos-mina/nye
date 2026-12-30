@@ -3383,14 +3383,49 @@ body.is-songpage #sp-next { margin-top: 46px; }
 .sp-tune[hidden] { display: none; }
 
 /* the sky opens when the clock hits zero */
+/* the fireworks live on a page of their own, never over the clock */
+.fwpage {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
 #fw {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 85;
+  z-index: 1;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.45s ease;
 }
 #fw.on { opacity: 1; }
+
+.fw-words {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.fw-words .fw-year {
+  margin-bottom: 10px;
+  opacity: 0;
+  transition: opacity 0.9s ease 0.15s;
+}
+.fw-hny {
+  margin: 0;
+  direction: ltr;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 8.6vw, 62px);
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #fff6e2 0%, #e9cf9a 52%, #c8a35d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgba(233, 207, 154, 0.45));
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1.1s ease 0.35s, transform 1.1s ease 0.35s;
+}
+.fwpage.is-live .fw-year { opacity: 1; }
+.fwpage.is-live .fw-hny { opacity: 1; transform: none; }
