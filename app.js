@@ -237,6 +237,7 @@
     memBigCap: document.getElementById("mem-big-cap"),
     countdown: document.getElementById("countdown"),
     fwpage: document.getElementById("fwpage"),
+    fwNext: document.getElementById("fw-next"),
     cdLabel: document.getElementById("cd-label"),
     cdNote: document.getElementById("cd-note"),
     cdGrid: document.getElementById("cd-grid"),
@@ -1979,32 +1980,39 @@
     else el.countdown.classList.remove("final");
   }
 
-  /* midnight: the sky opens on a page of its own, then the flow carries on */
-  var fwShown = false, fwTimer = null;
+  /* midnight: the sky opens on a page of its own, and she leaves it when the
+     show is over, on her own tap of the button */
+  var fwShown = false, fwTimer = null, fwWired = false;
 
-  function startFireworksPage(stay) {
+  function startFireworksPage() {
     if (fwShown) return;
     fwShown = true;
     /* an old cached page has no such section: fall back to the old overlay */
-    if (!el.fwpage) { if (window.__nyeFw) window.__nyeFw(); if (!stay) afterMidnight(); return; }
+    if (!el.fwpage) { if (window.__nyeFw) window.__nyeFw(); afterMidnight(); return; }
     show(el.fwpage);
     el.fwpage.classList.add("is-live");
+    if (el.fwNext) el.fwNext.hidden = true;
+    if (!fwWired && el.fwNext) {
+      fwWired = true;
+      el.fwNext.addEventListener("click", fwAdvance);
+    }
     if (window.__nyeFw) window.__nyeFw();
-    if (stay) return;
-    fwTimer = setTimeout(fwAdvance, 7000);
-    setTimeout(function () {
-      if (!fwShown) return;
-      document.addEventListener("pointerdown", fwAdvance, true);
-      document.addEventListener("keydown", fwAdvance, true);
-    }, 1200);
+    /* the button waits for the sky to go quiet */
+    window.__nyeFwDone = fwRevealNext;
+    fwTimer = setTimeout(fwRevealNext, 8600);
+  }
+
+  function fwRevealNext() {
+    if (!fwShown) return;
+    if (fwTimer) { clearTimeout(fwTimer); fwTimer = null; }
+    if (el.fwNext) el.fwNext.hidden = false;
   }
 
   function fwAdvance() {
     if (!fwShown) return;
     fwShown = false;
     if (fwTimer) { clearTimeout(fwTimer); fwTimer = null; }
-    document.removeEventListener("pointerdown", fwAdvance, true);
-    document.removeEventListener("keydown", fwAdvance, true);
+    window.__nyeFwDone = null;
     afterMidnight();
   }
 
@@ -3260,7 +3268,7 @@
       return;
     }
 
-    if (Date.now() >= endAt) { afterMidnight(); return; }
+    if (Date.now() >= endAt) { startFireworksPage(); return; }
     startCountdown();
   }
 
@@ -3843,6 +3851,7 @@
 
     function finish() {
       running = false;
+      if (typeof window.__nyeFwDone === "function") { try { window.__nyeFwDone(); } catch (e) {} }
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       rockets = [];
       sparks = [];
@@ -3881,7 +3890,7 @@
         if (started) return;
         started = true;
         /* the real page, not a rehearsal of the drawing */
-        startFireworksPage(true);
+        startFireworksPage();
         if (!boomBuf) wantBoom = true;
       }
       function onTap(e) {
