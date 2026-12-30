@@ -3633,13 +3633,19 @@
         var raw = atob(BOOM_DATA.split(",")[1]);
         var u8 = new Uint8Array(raw.length);
         for (var i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
-        ac.decodeAudioData(u8.buffer, function (buf) { boomBuf = buf; },
+        ac.decodeAudioData(u8.buffer, function (buf) {
+          boomBuf = buf;
+          /* a boom still waiting on the decode lands the moment it is ready */
+          if (wantBoom && running && ac && ac.state === "running") {
+            if (playBoom()) wantBoom = false;
+          }
+        },
           function () { boomLoading = false; });
       } catch (e) { boomLoading = false; }
     }
 
     function playBoom() {
-      if (!ac || !boomBuf || ac.state !== "running") return;
+      if (!ac || !boomBuf || ac.state !== "running") return false;
       var src = ac.createBufferSource();
       src.buffer = boomBuf;
       src.playbackRate.value = 0.94 + Math.random() * 0.14;
@@ -3648,6 +3654,7 @@
       src.connect(g);
       g.connect(master || ac.destination);
       src.start(ac.currentTime + Math.random() * 0.02);
+      return true;
     }
 
     /* a tap anywhere is what lets the browser make a sound later */
@@ -3657,7 +3664,7 @@
       loadBoom();
       if (a.state === "suspended") {
         a.resume().then(function () {
-          if (wantBoom && running) { wantBoom = false; playBoom(); }
+          if (wantBoom && running && playBoom()) wantBoom = false;
         }).catch(function () {});
       }
     }
@@ -3667,10 +3674,11 @@
 
     function boom() {
       var a = audioCtx();
-      if (!a) return;
+      if (!a) return false;
       loadBoom();
-      if (a.state === "running" && boomBuf) { playBoom(); return; }
+      if (a.state === "running" && boomBuf) return playBoom();
       wantBoom = true;
+      return false;
     }
 
     /* a plain noise whistle as a shell climbs, no pitch, no tone */
@@ -3831,6 +3839,35 @@
       launch(W * 0.72, H * 0.19);
       raf = requestAnimationFrame(frame);
     }
+
+    /* ?test=fw - a rehearsal link for the sky before midnight. With it the show
+       runs on load (or on the first tap, which is also what frees the sound),
+       and a tap on the empty sky plays it again. Without the parameter not one
+       line of this runs and the site behaves exactly as it always has. */
+    (function testMode() {
+      var m = /[?&]test=([^&#]*)/.exec(location.search);
+      if (!m || m[1].indexOf("fw") !== 0) return;
+      var started = false;
+      function startTest() {
+        if (started) return;
+        started = true;
+        show();
+        if (!boomBuf) wantBoom = true;
+      }
+      function onTap(e) {
+        var t = e.target;
+        var onControl = t && t.closest && t.closest("button,a,input,textarea,select,label");
+        if (!started) { startTest(); return; }
+        if (wantBoom) { if (boom()) wantBoom = false; return; }
+        if (!running && !onControl) show();
+      }
+      document.addEventListener("pointerdown", onTap, true);
+      document.addEventListener("touchstart", onTap, true);
+      document.addEventListener("keydown", function () { if (!started) startTest(); }, true);
+      /* let the page settle for a moment, then light it up on its own */
+      setTimeout(function () { if (!started) startTest(); }, 800);
+      window.__nyeFwTest = true;
+    })();
 
     window.__nyeFw = show;
   })();
