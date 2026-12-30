@@ -236,6 +236,7 @@
     memBigImg: document.getElementById("mem-big-img"),
     memBigCap: document.getElementById("mem-big-cap"),
     countdown: document.getElementById("countdown"),
+    fwpage: document.getElementById("fwpage"),
     cdLabel: document.getElementById("cd-label"),
     cdNote: document.getElementById("cd-note"),
     cdGrid: document.getElementById("cd-grid"),
@@ -801,7 +802,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "note", "end"];
+  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "fwpage", "reveal", "chat", "scratch", "trailer", "note", "end"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -825,7 +826,7 @@
   function pages() {
     if (!pageList) {
       pageList = [
-        el.countdown, el.gate, el.call, el.search, el.numbers, el.ask,
+        el.countdown, el.fwpage, el.gate, el.call, el.search, el.numbers, el.ask,
         el.tree, el.chat, el.scene, el.reveal, el.scratch, el.trailer,
         el.note, el.end
       ].filter(function (node) { return !!node; });
@@ -1968,8 +1969,7 @@
       if (timer) clearInterval(timer);
       timer = null;
       paint(0);
-      if (window.__nyeFw) window.__nyeFw();
-      afterMidnight();
+      startFireworksPage();
       return;
     }
 
@@ -1977,6 +1977,35 @@
 
     if (left <= 10000) el.countdown.classList.add("final");
     else el.countdown.classList.remove("final");
+  }
+
+  /* midnight: the sky opens on a page of its own, then the flow carries on */
+  var fwShown = false, fwTimer = null;
+
+  function startFireworksPage(stay) {
+    if (fwShown) return;
+    fwShown = true;
+    /* an old cached page has no such section: fall back to the old overlay */
+    if (!el.fwpage) { if (window.__nyeFw) window.__nyeFw(); if (!stay) afterMidnight(); return; }
+    show(el.fwpage);
+    el.fwpage.classList.add("is-live");
+    if (window.__nyeFw) window.__nyeFw();
+    if (stay) return;
+    fwTimer = setTimeout(fwAdvance, 7000);
+    setTimeout(function () {
+      if (!fwShown) return;
+      document.addEventListener("pointerdown", fwAdvance, true);
+      document.addEventListener("keydown", fwAdvance, true);
+    }, 1200);
+  }
+
+  function fwAdvance() {
+    if (!fwShown) return;
+    fwShown = false;
+    if (fwTimer) { clearTimeout(fwTimer); fwTimer = null; }
+    document.removeEventListener("pointerdown", fwAdvance, true);
+    document.removeEventListener("keydown", fwAdvance, true);
+    afterMidnight();
   }
 
   function paint(left) {
@@ -3851,7 +3880,8 @@
       function startTest() {
         if (started) return;
         started = true;
-        show();
+        /* the real page, not a rehearsal of the drawing */
+        startFireworksPage(true);
         if (!boomBuf) wantBoom = true;
       }
       function onTap(e) {
