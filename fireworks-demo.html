@@ -559,9 +559,10 @@
     lastT = now;
 
     chime();
-    /* two shells straight away, so the sky lights up on the first frame */
-    launch(W * 0.32, H * 0.26);
-    launch(W * 0.7, H * 0.2);
+    /* one burst on the very frame the countdown hits zero, then shells rising */
+    explode(W * 0.5, H * 0.27, "#ffd98a");
+    launch(W * 0.3, H * 0.24);
+    launch(W * 0.72, H * 0.19);
 
     timers.push(setTimeout(function () { lineEl.classList.add("show"); }, 900));
     raf = requestAnimationFrame(frame);
