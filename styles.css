@@ -3381,3 +3381,16 @@ body.is-songpage #sp-next { margin-top: 46px; }
 }
 
 .sp-tune[hidden] { display: none; }
+
+/* the sky opens when the clock hits zero */
+#fw {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 85;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+#fw.on { opacity: 1; }
