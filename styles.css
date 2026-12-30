@@ -3429,3 +3429,17 @@ body.is-songpage #sp-next { margin-top: 46px; }
 }
 .fwpage.is-live .fw-year { opacity: 1; }
 .fwpage.is-live .fw-hny { opacity: 1; transform: none; }
+
+/* the way out: it waits until the sky has gone quiet */
+.fw-next {
+  position: relative;
+  z-index: 2;
+  margin-top: 30px;
+  padding: 15px 46px;
+  font-size: 17px;
+  min-height: 52px;
+  min-width: 148px;
+}
+@media (max-width: 420px) {
+  .fw-next { margin-top: 24px; padding: 15px 40px; }
+}
