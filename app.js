@@ -801,7 +801,7 @@
 
   /* ---------------- flow ---------------- */
 
-  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "three", "note", "songpage", "end"];
+  var SCREENS = ["gate", "call", "search", "numbers", "ask", "refused", "tree", "countdown", "reveal", "chat", "scratch", "trailer", "note", "end"];
 
   function show(section) {
     SCREENS.forEach(function (key) {
@@ -827,7 +827,7 @@
       pageList = [
         el.countdown, el.gate, el.call, el.search, el.numbers, el.ask,
         el.tree, el.chat, el.scene, el.reveal, el.scratch, el.trailer,
-        el.three, el.note, el.songpage, el.end
+        el.note, el.end
       ].filter(function (node) { return !!node; });
     }
     return pageList;
@@ -1690,7 +1690,7 @@
     trAt = -1;
     trGen++;
     if (trTimer) { clearTimeout(trTimer); trTimer = null; }
-    if (el.trNext) { el.trNext.textContent = t.next || ""; el.trNext.hidden = true; }
+    if (el.trNext) { el.trNext.textContent = t.next || ""; el.trNext.hidden = false; }
     if (el.trSkip) el.trSkip.textContent = t.skip || "";
     if (el.trHint) {
       el.trHint.textContent = note || "نص مؤقت";
@@ -1716,21 +1716,20 @@
     var last = trAt === trCards.length - 1;
     var line = card.querySelector("p") ? card.querySelector("p").textContent : "";
 
-    /* the beat of black between cards, then the card itself */
+    /* the page is hers the moment it opens: the first card is up straight
+       away, the rest follow back to back, and «كمّلي» is already there */
     trTimer = setTimeout(function () {
       if (gen !== trGen) return;
       card.classList.add("on");
       if (last) {
         if (el.trSkip) el.trSkip.textContent = (cfg.trailer && cfg.trailer.end) || "";
-        trTimer = setTimeout(function () {
-          if (gen === trGen && el.trNext) el.trNext.hidden = false;
-        }, 3000);
+        if (el.trNext) el.trNext.hidden = false;
         return;
       }
       trTimer = setTimeout(function () {
         if (gen === trGen) trailerStep();
-      }, readMs(line) + 900);
-    }, trAt === 0 ? 60 : 620);
+      }, 900);
+    }, trAt === 0 ? 0 : 300);
   }
 
   function trailerTap() {
@@ -3035,7 +3034,7 @@
       if (el.noteAgain) el.noteAgain.hidden = false;
       /* she reads "وصلت" for a moment, then the song card opens */
       window.setTimeout(function () {
-        if (el.note && !el.note.hidden) showSongPage();
+        if (el.note && !el.note.hidden) showEnd();
       }, 1800);
     }).catch(function () {
       noteStatus(n.fail || "", "err");
@@ -3191,7 +3190,7 @@
     });
     if (el.search) el.search.addEventListener("click", searchSkip);
     if (el.tr) el.tr.addEventListener("click", trailerTap);
-    if (el.trNext) el.trNext.addEventListener("click", showThree);
+    if (el.trNext) el.trNext.addEventListener("click", showNote);
     registerSW();
     if (el.scAgain) {
       el.scAgain.addEventListener("click", function () {
@@ -3251,9 +3250,7 @@
     { key: "letter", name: "الرسالة" },
     { key: "scratch", name: "الكارت الأخير" },
     { key: "trailer", name: "التريلر" },
-    { key: "three", name: "التلات أسئلة" },
     { key: "note", name: "خانة الكلام والكارت" },
-    { key: "songpage", name: "كارت الأغنية" },
     { key: "end", name: "صفحة الختام" }
   ];
   var stepAt = 0;
@@ -3364,9 +3361,7 @@
       if (key === "tree") { showTree(); return; }
       if (key === "lit") { showTree(); lightTree(); return; }
       if (key === "scratch") { showScratch(); return; }
-      if (key === "three") { showThree(); return; }
       if (key === "note") { showNote(); return; }
-      if (key === "songpage") { showSongPage(); return; }
       if (key === "end") { showEnd(); return; }
       resetFlow();
       openLetter();
