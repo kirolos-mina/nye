@@ -2013,6 +2013,8 @@
     fwShown = false;
     if (fwTimer) { clearTimeout(fwTimer); fwTimer = null; }
     window.__nyeFwDone = null;
+    /* nothing from the sky may follow her onto another page */
+    if (window.__nyeFwStop) window.__nyeFwStop();
     afterMidnight();
   }
 
@@ -3885,30 +3887,19 @@
     (function testMode() {
       var m = /[?&]test=([^&#]*)/.exec(location.search);
       if (!m || m[1].indexOf("fw") !== 0) return;
-      var started = false;
-      function startTest() {
-        if (started) return;
-        started = true;
-        /* the real page, not a rehearsal of the drawing */
-        startFireworksPage();
-        if (!boomBuf) wantBoom = true;
-      }
-      function onTap(e) {
-        var t = e.target;
-        var onControl = t && t.closest && t.closest("button,a,input,textarea,select,label");
-        if (!started) { startTest(); return; }
-        if (wantBoom) { if (boom()) wantBoom = false; return; }
-        if (!running && !onControl) show();
-      }
-      document.addEventListener("pointerdown", onTap, true);
-      document.addEventListener("touchstart", onTap, true);
-      document.addEventListener("keydown", function () { if (!started) startTest(); }, true);
-      /* let the page settle for a moment, then light it up on its own */
-      setTimeout(function () { if (!started) startTest(); }, 800);
+      /* the very same page the clock opens at midnight, only on demand. no
+         taps are listened to here: the page behaves exactly like the real one */
+      setTimeout(function () { startFireworksPage(); }, 500);
       window.__nyeFwTest = true;
     })();
 
     window.__nyeFw = show;
+    /* the page is left: the sky goes quiet with it */
+    window.__nyeFwStop = function () {
+      wantBoom = false;
+      if (running) finish();
+      else canvas.classList.remove("on");
+    };
   })();
 
 })();
