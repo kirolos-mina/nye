@@ -478,55 +478,23 @@
     sub.connect(sg); sg.connect(out());
     sub.start(t0); sub.stop(t0 + 0.9);
 
-    var pings = 7 + Math.floor(Math.random() * 4);
-    for (var p = 0; p < pings; p++) {
-      var o = ac.createOscillator();
-      var og = ac.createGain();
-      o.type = "triangle";
-      o.frequency.value = 1500 + Math.random() * 2200;
-      var at = t0 + 0.06 + Math.random() * 0.65;
-      og.gain.setValueAtTime(0.0001, at);
-      og.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.03, at + 0.008);
-      og.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-      o.connect(og); og.connect(out());
-      o.start(at); o.stop(at + 0.18);
+    /* a short bright snap on top, noise only, no pitch */
+    var slen = Math.floor(ac.sampleRate * 0.14);
+    var sbuf = ac.createBuffer(1, slen, ac.sampleRate);
+    var sdata = sbuf.getChannelData(0);
+    for (var j = 0; j < slen; j++) {
+      var kk = j / slen;
+      sdata[j] = (Math.random() * 2 - 1) * Math.pow(1 - kk, 2.2);
     }
-  }
-
-  /* the little rise of a shell going up */
-  function whoosh() {
-    var ac = audioCtx();
-    if (!ac || ac.state !== "running") return;
-    var t0 = ac.currentTime;
-    var o = ac.createOscillator();
-    var g = ac.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(320, t0);
-    o.frequency.exponentialRampToValueAtTime(880, t0 + 0.5);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.018, t0 + 0.12);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
-    o.connect(g); g.connect(out());
-    o.start(t0); o.stop(t0 + 0.6);
-  }
-
-  /* a warm chime as the year turns */
-  function chime() {
-    var ac = audioCtx();
-    if (!ac || ac.state !== "running") return;
-    var t0 = ac.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
-      var o = ac.createOscillator();
-      var g = ac.createGain();
-      o.type = "sine";
-      o.frequency.value = f;
-      var at = t0 + i * 0.13;
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(0.035, at + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + 1.5);
-      o.connect(g); g.connect(out());
-      o.start(at); o.stop(at + 1.6);
-    });
+    var ssrc = ac.createBufferSource();
+    ssrc.buffer = sbuf;
+    var hp = ac.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 1800;
+    var sg2 = ac.createGain();
+    sg2.gain.value = 0.55;
+    ssrc.connect(hp); hp.connect(sg2); sg2.connect(out());
+    ssrc.start(t0 + 0.004); ssrc.stop(t0 + 0.15);
   }
 
   /* ---------------- the run ---------------- */
@@ -583,7 +551,6 @@
       countEl.classList.remove("tick");
       void countEl.offsetWidth;
       countEl.classList.add("tick");
-      whoosh();
     }, 1000);
     timers.push(ticker);
   }
@@ -603,7 +570,6 @@
     nextLaunch = now;
     lastT = now;
 
-    chime();
     /* one burst on the very frame the countdown hits zero, then shells rising */
     explode(W * 0.5, H * 0.27, "#ffd98a");
     launch(W * 0.3, H * 0.24);
