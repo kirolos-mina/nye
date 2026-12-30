@@ -160,6 +160,12 @@
 
   .line.show { opacity: 1; transform: none; }
 
+  /* while the sky is busy the words step back */
+  main.show .kicker,
+  main.show .title,
+  main.show .sub { opacity: 0.2; }
+  .kicker, .title, .sub { transition: opacity 0.6s ease; }
+
   footer {
     position: relative;
     z-index: 2;
@@ -246,7 +252,8 @@
 
   /* gold first, a little burgundy and white for depth */
   var COLORS = [
-    "#ffd98a", "#e9cf9a", "#ffc46b", "#fff3d8",
+    "#ffd98a", "#e9cf9a", "#ffc46b", "#fff3d8", "#ffe6b0",
+    "#ffd98a", "#e9cf9a", "#ffc46b",
     "#d4453f", "#a82634", "#8c1c2b"
   ];
 
@@ -280,12 +287,12 @@
   }
 
   function explode(x, y, color) {
-    var count = 46 + Math.floor(Math.random() * 26);
-    var power = (H / 844) * (150 + Math.random() * 90);
-    var two = Math.random() < 0.42 ? pick(COLORS) : color;
+    var count = 64 + Math.floor(Math.random() * 26);
+    var power = (H / 844) * (165 + Math.random() * 105);
+    var two = Math.random() < 0.34 ? pick(COLORS) : color;
     for (var i = 0; i < count; i++) {
-      var a = (Math.PI * 2 * i) / count + Math.random() * 0.22;
-      var speed = power * (0.55 + Math.random() * 0.65);
+      var a = (Math.PI * 2 * i) / count + Math.random() * 0.24;
+      var speed = power * (0.5 + Math.random() * 0.7);
       sparks.push({
         x: x,
         y: y,
@@ -294,11 +301,16 @@
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
         life: 0,
-        ttl: 0.9 + Math.random() * 0.85,
-        color: Math.random() < 0.3 ? two : color,
-        size: 1.4 + Math.random() * 1.5
+        ttl: 1 + Math.random() * 0.9,
+        color: Math.random() < 0.26 ? two : color,
+        size: 1.6 + Math.random() * 1.7
       });
     }
+    /* a short flash where the shell broke open */
+    sparks.push({
+      x: x, y: y, px: x, py: y, vx: 0, vy: 0,
+      life: 0, ttl: 0.22, color: "#fff6de", size: 9, flash: true
+    });
     boom(color);
   }
 
@@ -310,7 +322,7 @@
 
     /* the canvas fades into itself, so every spark leaves a short trail */
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.13)";
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter";
 
@@ -342,6 +354,16 @@
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       var k = 1 - s.life / s.ttl;
+      if (s.flash) {
+        var g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 46 * k + 12);
+        g.addColorStop(0, "rgba(255, 246, 222, " + (0.85 * k).toFixed(3) + ")");
+        g.addColorStop(1, "rgba(255, 214, 140, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 46 * k + 12, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
       ctx.beginPath();
       ctx.strokeStyle = s.color;
       ctx.globalAlpha = Math.max(0, k) * 0.95;
@@ -520,6 +542,8 @@
     running = true;
     rockets = [];
     sparks = [];
+    countEl.textContent = "";
+    document.querySelector("main").classList.add("show");
     ctx.clearRect(0, 0, W, H);
     canvas.classList.add("on");
     sizeCanvas();
@@ -543,9 +567,8 @@
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     canvas.classList.remove("on");
     timers.push(setTimeout(function () { ctx.clearRect(0, 0, W, H); }, 420));
+    document.querySelector("main").classList.remove("show");
     againBtn.hidden = false;
-    goBtn.hidden = false;
-    goBtn.textContent = "شغّل تاني";
   }
 
   function reset() {
@@ -558,6 +581,7 @@
     canvas.classList.remove("on");
     lineEl.classList.remove("show");
     countEl.textContent = "";
+    document.querySelector("main").classList.remove("show");
     againBtn.hidden = true;
     goBtn.hidden = false;
     goBtn.textContent = "شغّل";
