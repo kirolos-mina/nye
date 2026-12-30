@@ -1,7 +1,7 @@
 /* A small service worker so the site opens from her home screen even on a
    weak connection. Nothing private is kept here: private.json is never cached. */
 
-var CACHE = "nye-shell-v4";
+var CACHE = "nye-shell-v5";
 var SHELL = [
   "./",
   "./index.html",
