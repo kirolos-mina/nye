@@ -160,6 +160,20 @@
 
   .line.show { opacity: 1; transform: none; }
 
+  /* the gold of the site, in English */
+  .line.en {
+    direction: ltr;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(30px, 8.6vw, 46px);
+    letter-spacing: 0.06em;
+    background: linear-gradient(180deg, #fff6e2 0%, #e9cf9a 52%, #c8a35d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 24px rgba(233, 207, 154, 0.45));
+  }
+
   /* while the sky is busy the words step back */
   main.show .kicker,
   main.show .title,
@@ -198,7 +212,7 @@
   <button id="go" class="btn" type="button">شغّل</button>
   <button id="again" class="btn ghost" type="button" hidden>تاني</button>
 
-  <p class="line" id="line">كل سنة وأنتي معايا ❤️</p>
+  <p class="line en" id="line">Happy New Year</p>
 </main>
 
 <footer>عينة تجريبية — مش جزء من الموقع</footer>
