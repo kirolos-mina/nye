@@ -394,13 +394,31 @@
 
   var audio = null;
 
+  var master = null;
+
   function audioCtx() {
     if (audio) return audio;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try { audio = new AC(); } catch (e) { audio = null; }
+    if (!audio) return null;
+    /* one master chain: the thump stays loud but nothing ever clips */
+    try {
+      var comp = audio.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 8;
+      comp.ratio.value = 5;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.22;
+      master = audio.createGain();
+      master.gain.value = 1;
+      master.connect(comp);
+      comp.connect(audio.destination);
+    } catch (e) { master = null; }
     return audio;
   }
+
+  function out() { return master || audio.destination; }
 
   /* a tiny probe, so the sound can be checked without hearing it */
   window.__fwAudio = function () { return audio ? audio.state : "none"; };
@@ -413,25 +431,38 @@
     window.__fwBooms = (window.__fwBooms || 0) + 1;
     var t0 = ac.currentTime;
 
-    var len = Math.floor(ac.sampleRate * 1.1);
+    var len = Math.floor(ac.sampleRate * 1.5);
     var buf = ac.createBuffer(1, len, ac.sampleRate);
     var data = buf.getChannelData(0);
     for (var i = 0; i < len; i++) {
       var k = i / len;
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2);
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.6);
     }
     var src = ac.createBufferSource();
     src.buffer = buf;
     var lp = ac.createBiquadFilter();
     lp.type = "lowpass";
-    lp.frequency.value = 780;
-    lp.Q.value = 0.6;
+    lp.frequency.setValueAtTime(2400, t0);
+    lp.frequency.exponentialRampToValueAtTime(420, t0 + 0.5);
+    lp.Q.value = 0.7;
     var g = ac.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.42, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95);
-    src.connect(lp); lp.connect(g); g.connect(ac.destination);
-    src.start(t0); src.stop(t0 + 1.05);
+    g.gain.exponentialRampToValueAtTime(0.95, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.35);
+    src.connect(lp); lp.connect(g); g.connect(out());
+    src.start(t0); src.stop(t0 + 1.45);
+
+    /* a deep body under the crack, this is the "ضرب" you feel */
+    var sub = ac.createOscillator();
+    var sg = ac.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(135, t0);
+    sub.frequency.exponentialRampToValueAtTime(42, t0 + 0.5);
+    sg.gain.setValueAtTime(0.0001, t0);
+    sg.gain.exponentialRampToValueAtTime(0.75, t0 + 0.02);
+    sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.85);
+    sub.connect(sg); sg.connect(out());
+    sub.start(t0); sub.stop(t0 + 0.9);
 
     var pings = 7 + Math.floor(Math.random() * 4);
     for (var p = 0; p < pings; p++) {
@@ -441,9 +472,9 @@
       o.frequency.value = 1500 + Math.random() * 2200;
       var at = t0 + 0.06 + Math.random() * 0.65;
       og.gain.setValueAtTime(0.0001, at);
-      og.gain.exponentialRampToValueAtTime(0.055 + Math.random() * 0.03, at + 0.008);
+      og.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.03, at + 0.008);
       og.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-      o.connect(og); og.connect(ac.destination);
+      o.connect(og); og.connect(out());
       o.start(at); o.stop(at + 0.18);
     }
   }
@@ -459,9 +490,9 @@
     o.frequency.setValueAtTime(320, t0);
     o.frequency.exponentialRampToValueAtTime(880, t0 + 0.5);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.018, t0 + 0.12);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
-    o.connect(g); g.connect(ac.destination);
+    o.connect(g); g.connect(out());
     o.start(t0); o.stop(t0 + 0.6);
   }
 
@@ -477,9 +508,9 @@
       o.frequency.value = f;
       var at = t0 + i * 0.13;
       g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(0.085, at + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.035, at + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, at + 1.5);
-      o.connect(g); g.connect(ac.destination);
+      o.connect(g); g.connect(out());
       o.start(at); o.stop(at + 1.6);
     });
   }
